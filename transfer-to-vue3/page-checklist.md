@@ -22,12 +22,12 @@ tags:
 | ID 段 | 范围 | ID 段 | 范围 |
 |---|---|---|---|
 | **B-** 弹窗（Dialog / 尺寸 / 嵌套 / tooltip） | B-001 ~ B-013 | **S-** 搜索区 | S-001 ~ S-014 |
-| **T-** 表格列 | T-001 ~ T-011 | **R-** 路由/列表/操作列/一屏/空态/Tab | R-001 ~ R-010 |
+| **T-** 表格列 | T-001 ~ T-012 | **R-** 路由/列表/操作列/一屏/空态/Tab | R-001 ~ R-010 |
 | **F-** 表单校验 | F-001 ~ F-008 | **U-** 用户授权例外（2026-09-15） | U-001 ~ U-008 |
 | **V-** 数值字段 | V-001 ~ V-007 | **E-** 导出 / 接口化 / 详情页 / API 类型 | E-001 ~ E-009 |
 | **P-** 提示与成功文案 | P-001 ~ P-004 | **D-** 字典列/字典刷新链 | D-001 ~ D-003 |
 | **L-** 加载态与列表按钮状态（2026-11-27） | L-001 ~ L-009 | | |
-| | | **总** | 96 条 |
+| | | **总** | 97 条 |
 
 **通用检测前提**：所有 grep 在 `<本次目录>`（即 `src/views/<module>/<page>/`）下，排除 `node_modules`。
 
@@ -171,7 +171,7 @@ tags:
 
 ---
 
-## T — 表格列（11 条）
+## T — 表格列（12 条）
 
 ### T-001 列表列无手写 `|| '-'`
 
@@ -238,6 +238,21 @@ tags:
 **自动检测**：按引号感知扫一遍模板，输出「同写 prop 与 #default」的列清单，逐条核对是否都在上面的例外里：
 `node -e 'const{execSync}=require("child_process");const fs=require("fs");const files=execSync("git ls-files src/views",{encoding:"utf8"}).split("\n").filter(f=>f.endsWith(".vue"));const end=(s,i)=>{let q=null;for(;i<s.length;i++){const c=s[i];if(q){if(c===q)q=null;continue}if(c==="\""||c==="'"){q=c;continue}if(c===">"&&s[i-1]!=="=")return i}return -1};let bad=[];for(const f of files){const src=fs.readFileSync(f,"utf8");let i=0;while((i=src.indexOf("<el-table-column",i))>=0){const ae=end(src,i+16);const a=src.slice(i+16,ae);const sc=src[ae-1]==="/";let b="";if(!sc){const c=src.indexOf("</el-table-column>",ae);b=src.slice(ae+1,c<0?ae+1:c)}if(/(^|\s)prop=/.test(a)&&/#default/.test(b))bad.push(f+":"+(src.slice(0,i).split("\n").length)+" sortable="+/sortable/.test(a));i=ae}}console.log(bad.length,bad.join("\n"))'`
 **Chrome 验证**：改造过的插槽列逐行有内容（标签列每行都要有插槽根容器，如 `.tag-list`；带兜底文案的列每行非空），e2e 侧对应 `e2e/specs/ai-rag-qa.spec.ts`「插槽列不写 prop 也必须渲染出内容」。
+
+### T-012 批量勾选列固定左侧（2026-12-01）
+
+**规则**：凡有批量勾选的表格——页面列表、弹窗 / 抽屉内的多选表格、Tab 内表格——`type="selection"` 列一律加 `fixed`（等价 `fixed="left"`），横向滚动时全选框与每行勾选框始终可见，`reserve-selection` / `row-key` / `@selection-change` 等既有绑定照旧。列宽仍按 `>= 50`，`TableColumn` 对 selection 列不加 `COLUMN_WIDTH_EXTRA`。虚拟表格 `el-table-v2` 的自定义 checkbox 列在 `columns` 里写 `fixed: 'left'`。
+
+**正例**：`<el-table-column type="selection" width="50" fixed reserve-selection />`
+
+**反例**：只写 `<el-table-column type="selection" width="50" />`（横向滚动后勾选列滚出视野，批量操作不可用）；`fixed="right"`；页内 CSS `position: sticky` 模拟固定列（与 EP 固定列层、表头、右侧固定列阴影打架）。
+
+**自动检测**：扫描 `<本次目录>`（弹窗 / 抽屉组件一并纳入）所有 `.vue`，找出开标签里 `type="selection"` 却无 `fixed` 的列：
+`node -e 'const{execSync}=require("child_process");const fs=require("fs");const files=execSync("git ls-files <本次目录>",{encoding:"utf8"}).split("\n").filter(f=>f.endsWith(".vue"));let bad=[];for(const f of files){const s=fs.readFileSync(f,"utf8");for(const m of s.matchAll(/<el-table-column\b[^>]*>/gs)){if(/type="selection"/.test(m[0])&&!/\bfixed\b/.test(m[0]))bad.push(f+":"+(s.slice(0,m.index).split("\n").length))}}console.log(bad.length,bad.join("\n"))'`
+
+el-table-v2 的勾选列不在此脚本覆盖范围（`columns` 配置不是模板标签），按规则正文人工核对 `fixed: 'left'`。
+
+**Chrome 验证**：把视口缩到表格出现横向滚动，拖到最右 → 勾选列仍贴在表格左边缘、全选框与每行勾选框可点；点表头全选框后选中态正确回填到操作行的「已选中 N」。
 
 ---
 
@@ -486,7 +501,7 @@ tags:
 
 ### R-001 操作列必须 OverflowButtonGroup 包裹
 
-**规则**：行操作按钮用 `OverflowButtonGroup` 包裹；默认 `threshold: 2`，前 2 个平铺、其余收进「更多」下拉。
+**规则**：行操作按钮用 `OverflowButtonGroup` 包裹；默认 `threshold: 3`（2026-12-01 起，原为 2），前 3 个平铺、其余收进「更多」下拉。无页面显式传 `threshold` 时改组件默认值即全局生效。
 **自动检测**：`grep -rn "OverflowButtonGroup" <本次目录>/`。
 **Chrome 验证**：`.overflow-button-group` 数量 = 行数。
 
@@ -536,11 +551,13 @@ tags:
 **自动检测**：`grep -rn "import.*from.*api" src/views/<本次目录>/index.vue` 应为 0。
 **Chrome 验证**：首屏加载 → 列表类接口只被当前 Tab 调 1 次。
 
-### R-009 操作列宽度按最长两个按钮计算
+### R-009 操作列宽度按最长三个按钮计算
 
-**适用**：仅在页面存在显式操作列宽度时适用；自适应列（未写 `width`）与开关列（如 `el-switch`）跳过。
+**适用**：仅在页面存在显式操作列宽度、且**用了 `OverflowButtonGroup`** 时适用；自适应列（未写 `width`）、开关列（如 `el-switch`）、以及**全量平铺列**（无 `OverflowButtonGroup`，按钮全部同时显示、不折叠）跳过本公式。
 
-**公式**（w1 / w2 = 该列**名称字数最长的两个**按钮，降序取，不是模板顺序的前两个）：
+**全量平铺列**：操作列里直接放 `el-button`、没有 `OverflowButtonGroup` 包裹时，按钮不折叠，宽度按全部按钮算：`24 padding + (N−1)×12 间距 + 全部按钮字数×12`，再向上取整到十位（`CampConversionLessonsTab` 6 按钮 → `24+5×12+14×12=252` → 260）。这类列**不能套 R-009 折叠公式**（会把 6 个按钮算成 3 个 → 210，挤到换行）。改法二选一：要么保持全量展示按此公式增大宽度（改动最小、不碰交互），要么统一套 `OverflowButtonGroup` 走 R-009（会改变交互，需用户确认）。
+
+**公式**（w1 / w2 / w3 = 该列**名称字数最长的三个**按钮，降序取，不是模板顺序的前三个；与 R-001 的 `threshold=3` 配套，2026-12-01 起）：
 
 **系数 12 是估算值，不是真实字宽**。按钮 `link` 字体 14px，中文每字实测约 **14px** + 约 6px 固定开销（浏览器实测：「编辑」2 字 = 34px、「用户档案」4 字 = 62px，斜率 14、截距 6）。公式统一按 **12px/字** 估算，低估的部分由 `TableColumn` 的 `COLUMN_WIDTH_EXTRA=40` 兜底补偿——这是配套口径，不要看到字体 14px 就把系数改成 14，否则列宽会多出 20~40px 无效富余。
 
@@ -548,9 +565,14 @@ tags:
 |---|---|---|
 | 1 个 | `24 + w1×12` | 左右 padding 各 12 + 文字（按 12px/字估） |
 | 2 个 | `36 + (w1+w2)×12` | 两侧 padding 24 + 按钮间 12 |
-| 3+ 个 | `90 + (w1+w2)×12` | 两侧 padding 24 + 两个按钮间 12 + 折叠「更多」54 |
+| 3 个 | `48 + (w1+w2+w3)×12` | 两侧 padding 24 + 两个按钮间 12×2；**3 个全平铺，无「更多」** |
+| 4+ 个 | `114 + (w1+w2+w3)×12` | 两侧 padding 24 + **三道**按钮间距 12×3（编辑↔档案↔禁用↔更多，**含「更多」左侧那道**）+ 折叠「更多」按钮 54 |
 
 以「编辑 / 删除」（各 2 字）为例：系数 12 → 公式 84 → 取整 90 → 渲染 130，实际按钮占 104，富余 26px 刚好贴边不挤；若改系数 14 → 公式 104 → 取整 110 → 渲染 150，富余 46px 属浪费。
+
+`threshold` 从 2 改 3 后宽度的两级变化：N=3 的列**去掉「更多」反而变窄**（原 `90+(w1+w2)×12` → 新 `48+(w1+w2+w3)×12`，3 个 2 字按钮 140→120）；N≥4 的列**多平铺一个按钮而变宽**（原 `90+(w1+w2)×12` → 新 `114+(w1+w2+w3)×12`，4 个 2 字按钮 140→190）。
+
+**间距道数 = 元素数 − 1**。N≥4 时平铺 3 个按钮 + 1 个「更多」= 4 个元素，中间有 **3 道** 12px（按钮 1↔2、2↔3、按钮 3↔更多），不是 2 道。`OverflowButtonGroup` 的「更多」下拉带 `margin-left: 12px`，这道最容易被漏掉；早期公式写成 `90+…`（只算 1 道间距）是错的，2026-12-01 起统一改为 `114+…`。
 
 结果统一 `ceil(width/10)*10` 向上取整到十位（182 → 190、85 → 90、51 → 60）。
 
@@ -560,13 +582,14 @@ tags:
 - 注释掉的按钮不算；弹窗、工具栏、头部按钮不算。
 - 同一按钮的两态文案只算一次（`course-manage/delivery` 的「暂停自动准入 / 恢复自动准入」）。
 - 动态文案按最长可能态计（`升级转{{nextLevelLabel}}` → 7 字、`加入我的剧本人库` → 8 字）。
+- **动态 `v-for` 按钮必须按候选池整体取 top3**，不能只取「最长的一个」。模板里 `v-for="act in visibleActions(row)"` + `{{ act.label(row) }}` 只扫到 1 个 button 节点，正则替换成单个最长文案会丢掉候选池其余按钮，导致少算。例：`CampStudentsTab` / `ServingTab` 的 `rowActions` 有 10 个动作（更换接量/结营班主任各 7 字 + 6 个 4 字 + 2 个 2 字，接口注释明确两个班主任「互不替代」可同时出现），top3 应为 `7+7+4=18` → `114+18×12=330`；只取单个 7 字会算成 270/300，按钮挤到换行。
 - 中文按字数，英文/数字按字符数。
 
 **写入值**：
 
 - 普通 `el-table-column`：直接写公式值。`TableColumn` 会给显式 `width` 统一加 `COLUMN_WIDTH_EXTRA=40`，刚好补偿「公式按 12px/字估算、实际按钮约 17px/字」的低估（浏览器实测：写入 90 → 渲染 130）。
-- `el-table-v2` 的 `columns` 配置（如 `system/menu`）：不受 `TableColumn` 加宽影响，公式值即最终宽度。
-- 两条口径必须配套，不能因为「渲染比写入宽 40」就把公式值再减 40。
+- `el-table-v2` 的 `columns` 配置（如 `system/menu`）：**在公式值基础上再加 40**（公式值 + 40）。v2 不走 `TableColumn` 的 `COLUMN_WIDTH_EXTRA`，没有自动加宽这一层，所以这 40 要手动写进 `columns[].width`，实际渲染宽度才与普通列口径一致。例：n=4 三个 2 字按钮 → 公式 `114+8×12=210` → v2 写入 `250`（普通列写 210、渲染 250）。
+- 两条口径配套的结果：**普通列写入公式值、渲染公式值+40；v2 列写入公式值+40、渲染公式值+40**。不能因为「普通列渲染比写入宽 40」就把公式值再减 40，也不能给 v2 只写公式值（那样会比同类普通列窄 40）。
 
 **自动检测**：`grep -rn 'label="操作"\|title: .操作.' <本次目录>/` 定位列后人工核对 `width`；全仓批量时用脚本提取按钮文案并逐列判定互斥，正则必须容忍 `</el-button\n>` 这类换行闭合写法。
 
