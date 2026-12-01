@@ -464,8 +464,8 @@ el-table-v2 的勾选列不在此脚本覆盖范围（`columns` 配置不是模�
 ### S-010 列表骨架按标准块产出
 
 **规则**：页面根节点 `class="xxx-page list-page"`，容器唯一（`<ContentWrap class="page-body">`），搜索区与列表区**同处这一个 wrap**，内部顺序固定 `SearchForm → .table-toolbar → .table-inner(el-table height="100%") → .pagination-wrap`。间距（12 / 40 / 24 / 30 / 20）由全局 `.list-page` 层给，页内不重复声明，详见 [standards.md](./standards.md) 的「列表页统一版式」。
-**自动检测**：`grep -rn "list-page\|page-body\|table-toolbar\|table-inner\|pagination-wrap" <本次目录>/index.vue` 五类齐全；`grep -c "<ContentWrap" <本次目录>/index.vue` 应为 1；页内 `grep -rn "margin-bottom: 2[0-9]px\|margin-top: 30px" <本次目录>/index.vue` 应无与全局层重复的声明。
-**Chrome 验证**：`getComputedStyle` 逐段核对——条件行间距 12px、搜索区下沿 40px、操作行到表格 24px、表格到分页 30px、分页到 wrap 底部 20px；`document.body.scrollHeight <= window.innerHeight`。
+**自动检测**：`grep -rn "list-page\|page-body\|table-toolbar\|table-inner\|pagination-wrap" <本次目录>/index.vue` 五类齐全；`grep -c "<ContentWrap" <本次目录>/index.vue` 应为 1；页内 `grep -rn "margin-bottom: 2[0-9]px\|margin-top: 20px" <本次目录>/index.vue` 应无与全局层重复的声明。
+**Chrome 验证**：`getComputedStyle` 逐段核对——条件行间距 12px、搜索区下沿 40px、操作行到表格 24px、表格到分页 20px、分页到 wrap 底部 20px；`document.body.scrollHeight <= window.innerHeight`。
 
 ### S-011 无页面顶部描述区，操作按钮归操作行
 

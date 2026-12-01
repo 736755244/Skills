@@ -81,7 +81,7 @@ tags:
 | 条件行 ↔ 条件行 | 12px | `SearchForm` 的 `gap: 12px 15px` |
 | 搜索区 ↔ 列表区 | 40px | `SearchForm` 的 `margin-bottom` |
 | 操作按钮 ↔ 表格 | 24px | `.list-page .table-toolbar` |
-| 表格 ↔ 分页 | 30px | `.list-page .pagination-wrap` |
+| 表格 ↔ 分页 | 20px | `.list-page .pagination-wrap` |
 | 分页 ↔ wrap 底部 | 20px | `ContentWrap` 内边距 |
 | 提示 / 汇总块 ↔ 下一块 | 24px | `.list-page .page-tip` / `.page-summary` |
 | 页面 ↔ 右侧区域 | 14px | `--app-content-padding` |

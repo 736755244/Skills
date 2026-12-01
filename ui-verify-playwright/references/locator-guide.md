@@ -76,7 +76,7 @@ const gap = (sel: string, prop: 'marginTop' | 'marginBottom') =>
 
 await expect(gap('.search-form', 'marginBottom')).resolves.toBe('40px') // 搜索区 ↔ 列表区
 await expect(gap('.table-toolbar', 'marginBottom')).resolves.toBe('24px') // 操作按钮 ↔ 表格
-await expect(gap('.pagination-wrap', 'marginTop')).resolves.toBe('30px') // 表格 ↔ 分页
+await expect(gap('.pagination-wrap', 'marginTop')).resolves.toBe('20px') // 表格 ↔ 分页
 ```
 
 条件行间距 12px、分页到 wrap 底部 20px 分别来自 `.search-form` 的 `gap` 与 `ContentWrap` 内边距；页面若不带 `.list-page`（双面板工作台、卡片网格），这些数值由页内注释标明的局部复制给出，断言前先确认页面属于哪种。
