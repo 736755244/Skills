@@ -52,7 +52,8 @@ tags:
 - 使用 `<script setup>`、Composition API 与 Element Plus 语义组件；HTML 控件按等价 Element Plus 组件转换。
 - DOM 事件和直接 DOM 操作改为响应式状态、Vue 事件和声明式渲染。
 - 弹窗使用项目全局 `Dialog`，以 `ref` + `open()` + `defineExpose` 暴露命令式入口；尺寸口径固定下来：宽度只取 `600 / 900 / 1200 / 1400` 四档，高度由内容根节点给唯一一次 `calc(100vh - 300px)` 配 `:scroll="false"`，禁止双层滚动与页内自定义高度；细节见 checklist B-007、B-013。
-- 全局 `Dialog` 的 class 落在 `.el-dialog` **同一个元素**上。在 `Dialog.vue` 里给自身加样式必须写 `&.#{$elNamespace}-dialog`；写成 `.com-dialog .el-dialog` 是后代选择器，命中 0，规则静默失效。`Dialog.vue` 里既有的 `.el-dialog { margin: 0 !important; … }` 块就是这种死代码，所以弹窗现在靠 `top` prop 的 `8vh` 定位、**垂直不居中**；同文件那条 `.com-dialog .el-overlay-dialog { display: flex; align-items: center }` 也是反向命中（overlay 是 `.com-dialog` 的祖先），一并算死代码。要改垂直居中，得先确认全部弹窗的位置变化可接受，再动这两块。
+- **弹窗一律垂直居中，不传 `top`**（2026-12-01 起，全仓适用）：`Dialog.vue` 内部固定 `align-center` + 自身 `margin: auto !important` 兜底，`top` prop 已从组件删除；页面与弹窗组件里**不要再写 `top="8vh"` / `top="6vh"`，也不要再传 `align-center`**（写了只会作为 attr 透传成 `--el-dialog-margin-top`）。居中必须靠 auto margin，**不能**改成 `align-items: center`：内容超过一屏时 auto margin 自动退化为贴顶、overlay 保持可滚动；`align-items: center` 会把弹窗顶部顶出视口且滚不回来。源稿里 `top: 8vh` 之类贴顶写法一律不搬。见 checklist B-014。
+- 全局 `Dialog` 的 class 落在 `.el-dialog` **同一个元素**上。在 `Dialog.vue` 里给自身加样式必须写 `&.#{$elNamespace}-dialog`；写成 `.com-dialog .el-dialog` 是后代选择器，命中 0，规则静默失效。同理 `.com-dialog .el-overlay-dialog` 也是反向命中（overlay 是 `.com-dialog` 的祖先），两处历史死代码已于 2026-12-01 删除；**以后要改弹窗容器层（overlay）的样式，别再指望从 `.com-dialog` 往下选**，那层要么交给 `ElDialog` 的 `align-center`，要么用 `modal-class` 单独挂类。
 - 未使用的全局组件连同首页挂载一起删除：`App.vue` 里的标签与 `import` 一并去掉；`src/types/auto-components.d.ts` 由 `unplugin-vue-components` 生成，不手改（删了也会重新长出来）。
 - Tab 切换不得读取、写入或删除 URL 的 path/hash/query，不得调用 `router.push` / `router.replace`。
 - 页面样式写在当前 SFC 的 `<style lang="scss" scoped>`；保留源页面使用的类名、DOM 层级和区域顺序；禁止创建或修改全局 CSS。

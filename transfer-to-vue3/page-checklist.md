@@ -21,19 +21,19 @@ tags:
 
 | ID 段 | 范围 | ID 段 | 范围 |
 |---|---|---|---|
-| **B-** 弹窗（Dialog / 尺寸 / 嵌套 / tooltip） | B-001 ~ B-013 | **S-** 搜索区 | S-001 ~ S-014 |
+| **B-** 弹窗（Dialog / 尺寸 / 嵌套 / tooltip） | B-001 ~ B-014 | **S-** 搜索区 | S-001 ~ S-014 |
 | **T-** 表格列 | T-001 ~ T-012 | **R-** 路由/列表/操作列/一屏/空态/Tab | R-001 ~ R-010 |
 | **F-** 表单校验 | F-001 ~ F-008 | **U-** 用户授权例外（2026-09-15） | U-001 ~ U-008 |
 | **V-** 数值字段 | V-001 ~ V-007 | **E-** 导出 / 接口化 / 详情页 / API 类型 | E-001 ~ E-009 |
 | **P-** 提示与成功文案 | P-001 ~ P-004 | **D-** 字典列/字典刷新链 | D-001 ~ D-003 |
 | **L-** 加载态与列表按钮状态（2026-11-27） | L-001 ~ L-009 | | |
-| | | **总** | 97 条 |
+| | | **总** | 98 条 |
 
 **通用检测前提**：所有 grep 在 `<本次目录>`（即 `src/views/<module>/<page>/`）下，排除 `node_modules`。
 
 ---
 
-## B — 弹窗（13 条）
+## B — 弹窗（14 条）
 
 ### B-001 全局 Dialog 替换 el-dialog
 
@@ -168,6 +168,15 @@ tags:
 
 **自动检测**：`:scroll="false"` 的文件与含 `height: calc(100vh` 的文件应一一对应；`grep -rn 'max-height: [0-9]\{3\}px\|:max-height=\|height="[0-9]\{3\}"\|: [0-9]\{2,3\}vh' <本次目录>/` 命中项应只剩媒体预览例外。
 **Chrome 验证**：打开弹窗后逐层量——内容根节点 `clientHeight` = 视口高 − 300；`.el-dialog__body` 的 `clientHeight == scrollHeight`（零溢出）；不出现 `.el-scrollbar`（或它的 `clientHeight == scrollHeight`）；表格 `clientHeight` = 剩余高度且内部滚动；视口缩到 860×760 仍只有一层滚动。
+
+### B-014 弹窗垂直居中，不传 `top`
+
+**规则**：`Dialog.vue` 内部已固定 `align-center` + 自身 `margin: auto !important`，全站弹窗默认垂直居中。页面与弹窗组件里**不写** `top="8vh"` / `top="6vh"` / `:top="..."`，**也不写** `align-center`（组件内部已有，重复传只是噪音）。源稿的 `top: 8vh` 贴顶写法不还原。
+
+居中实现只认 auto margin：改样式时**不要**把 `.el-overlay-dialog` 改成 `align-items: center`——内容超过一屏时 auto margin 会退化为贴顶、overlay 仍可滚动，`align-items: center` 会把弹窗顶部顶出视口且滚不回来。
+
+**自动检测**：`grep -rn 'top="[0-9]\|:top=' <本次目录>/` 应为 0；`grep -rn "align-center" <本次目录>/` 应为 0。
+**Chrome 验证**：打开任一弹窗读 `.el-dialog` 的 `getBoundingClientRect()`——`top` 与 `视口高 - bottom` 之差 ≤ 2px（居中）；`.el-dialog` 含 `is-align-center` 类；`.el-overlay-dialog` 的 `display` 为 `flex`。再打开一个内容超过一屏的弹窗（或临时拉高内容）确认 `top ≈ 0` 且 `.el-overlay-dialog` 的 `scrollHeight > clientHeight`、能滚到底部。
 
 ---
 
