@@ -102,13 +102,6 @@ tags:
 - **内嵌 iframe 的页面（报表、外部系统）高度只能给一次**：`IFrame.vue` 自带 `h-[calc(100vh-var(--top-tool-height)-var(--tags-view-height)-var(--app-content-padding)*2-2px)]`，这个 calc 数值上等于 `--app-page-height`；把它放进 `ContentWrap`（20px 内边距 + 1px 边框）就是被套了两遍，页面必然比一屏高 42px。写法固定为 `<div class="list-page"><ContentWrap class="page-body"><IFrame :src="src" class="!h-full" /></ContentWrap></div>`——`!h-full` 用 important 压掉组件自带高度，高度由 `.page-body` 给。`ContentWrap` 只声明 `title` / `message` 两个 prop，`:bodyStyle="{ padding: '0px' }"` 与 `!mb-0` 都是 el-card 时代的死属性，不要再写。
 - **删页内 `gap` 之前先判主轴方向**：根节点是 `flex-direction: column` 时那句 `gap` 是「搜索 wrap ↔ 列表 wrap」的纵向间距，合并成单 wrap 后确实该删；根节点是横向（`row` 或没写 direction 的默认 row）时那句 `gap` 是**左右面板间距**，删了两块就贴死，必须换成 `panel-row` / `var(--app-panel-gap)` 而不是直接删。同一批删除动作还要回扫块内元素间距（如统计条 `.stat-bar`、行内控件组 `.scope-item`），它们与面板间距无关，按原值保留。
 - 表格行操作列的显式 `width` 按「每行最多同时显示的按钮数 + 名称最长的三个按钮字数」计算，并向上取整到十位；与 `OverflowButtonGroup` 默认 `threshold=3` 配套（3 个平铺、4+ 才折叠「更多」）。互斥按钮、动态文案、el-table-v2 的写法差异见 [page-checklist.md](./page-checklist.md) R-009。
-- **勾选列固定左侧**（2026-12-01 起，全仓适用）：凡带批量勾选（`type="selection"`）的表格——页面列表、弹窗 / 抽屉内的多选表格、Tab 内表格——勾选列一律加 `fixed`（等价 `fixed="left"`），横向滚动时全选框与每行勾选框始终可见，`reserve-selection` / `row-key` / `@selection-change` 等既有绑定照旧。虚拟表格 `el-table-v2` 用自定义 checkbox 列时在 `columns` 里写 `fixed: 'left'`，口径相同。
-
-  ```vue
-  <el-table-column type="selection" width="50" fixed reserve-selection />
-  ```
-
-  列宽仍按 `>= 50` 的既有口径，`TableColumn` 对 selection 列不加 `COLUMN_WIDTH_EXTRA`，加 `fixed` 不改变宽度计算。不要改成 `fixed="right"`，也不要用 CSS `position: sticky` 自己模拟——会与 Element Plus 固定列层、表头和右侧固定列阴影体系打架。逐条验收见 [page-checklist.md](./page-checklist.md) T-012。
 - 页面确实不属于该骨架（双面板工作台、卡片网格、嵌套列表、整页滚动）时，保留原排版并在页内注释写明原因，同时按标准数值就地给出所需间距；结果文档记为偏离，不强行套 `.list-page`。**但不套骨架 ≠ 不撑满一屏**：内容不足一屏时最后一张卡也要贴到视口底，写法是根节点 `min-height: var(--app-page-height)`（不用 `height`，内容超出时仍能整页滚动）+ 最后一块 `flex: 1`；块内是 grid 时补 `align-content: start`，否则 `align-content` 默认的 stretch 会把卡片行拉高变形。双面板页即使不套 `.list-page`，面板间距仍走 `panel-row` / `--app-panel-gap`。
 
 ### 列表加载态与按钮状态（2026-11-27 起）

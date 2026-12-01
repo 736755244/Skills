@@ -22,7 +22,7 @@ tags:
 | ID 段 | 范围 | ID 段 | 范围 |
 |---|---|---|---|
 | **B-** 弹窗（Dialog / 尺寸 / 嵌套 / tooltip） | B-001 ~ B-014 | **S-** 搜索区 | S-001 ~ S-014 |
-| **T-** 表格列 | T-001 ~ T-012 | **R-** 路由/列表/操作列/一屏/空态/Tab | R-001 ~ R-010 |
+| **T-** 表格列 | T-001 ~ T-011 | **R-** 路由/列表/操作列/一屏/空态/Tab | R-001 ~ R-010 |
 | **F-** 表单校验 | F-001 ~ F-008 | **U-** 用户授权例外（2026-09-15） | U-001 ~ U-008 |
 | **V-** 数值字段 | V-001 ~ V-007 | **E-** 导出 / 接口化 / 详情页 / API 类型 | E-001 ~ E-009 |
 | **P-** 提示与成功文案 | P-001 ~ P-004 | **D-** 字典列/字典刷新链 | D-001 ~ D-003 |
@@ -180,7 +180,7 @@ tags:
 
 ---
 
-## T — 表格列（12 条）
+## T — 表格列（11 条）
 
 ### T-001 列表列无手写 `|| '-'`
 
@@ -247,21 +247,6 @@ tags:
 **自动检测**：按引号感知扫一遍模板，输出「同写 prop 与 #default」的列清单，逐条核对是否都在上面的例外里：
 `node -e 'const{execSync}=require("child_process");const fs=require("fs");const files=execSync("git ls-files src/views",{encoding:"utf8"}).split("\n").filter(f=>f.endsWith(".vue"));const end=(s,i)=>{let q=null;for(;i<s.length;i++){const c=s[i];if(q){if(c===q)q=null;continue}if(c==="\""||c==="'"){q=c;continue}if(c===">"&&s[i-1]!=="=")return i}return -1};let bad=[];for(const f of files){const src=fs.readFileSync(f,"utf8");let i=0;while((i=src.indexOf("<el-table-column",i))>=0){const ae=end(src,i+16);const a=src.slice(i+16,ae);const sc=src[ae-1]==="/";let b="";if(!sc){const c=src.indexOf("</el-table-column>",ae);b=src.slice(ae+1,c<0?ae+1:c)}if(/(^|\s)prop=/.test(a)&&/#default/.test(b))bad.push(f+":"+(src.slice(0,i).split("\n").length)+" sortable="+/sortable/.test(a));i=ae}}console.log(bad.length,bad.join("\n"))'`
 **Chrome 验证**：改造过的插槽列逐行有内容（标签列每行都要有插槽根容器，如 `.tag-list`；带兜底文案的列每行非空），e2e 侧对应 `e2e/specs/ai-rag-qa.spec.ts`「插槽列不写 prop 也必须渲染出内容」。
-
-### T-012 批量勾选列固定左侧（2026-12-01）
-
-**规则**：凡有批量勾选的表格——页面列表、弹窗 / 抽屉内的多选表格、Tab 内表格——`type="selection"` 列一律加 `fixed`（等价 `fixed="left"`），横向滚动时全选框与每行勾选框始终可见，`reserve-selection` / `row-key` / `@selection-change` 等既有绑定照旧。列宽仍按 `>= 50`，`TableColumn` 对 selection 列不加 `COLUMN_WIDTH_EXTRA`。虚拟表格 `el-table-v2` 的自定义 checkbox 列在 `columns` 里写 `fixed: 'left'`。
-
-**正例**：`<el-table-column type="selection" width="50" fixed reserve-selection />`
-
-**反例**：只写 `<el-table-column type="selection" width="50" />`（横向滚动后勾选列滚出视野，批量操作不可用）；`fixed="right"`；页内 CSS `position: sticky` 模拟固定列（与 EP 固定列层、表头、右侧固定列阴影打架）。
-
-**自动检测**：扫描 `<本次目录>`（弹窗 / 抽屉组件一并纳入）所有 `.vue`，找出开标签里 `type="selection"` 却无 `fixed` 的列：
-`node -e 'const{execSync}=require("child_process");const fs=require("fs");const files=execSync("git ls-files <本次目录>",{encoding:"utf8"}).split("\n").filter(f=>f.endsWith(".vue"));let bad=[];for(const f of files){const s=fs.readFileSync(f,"utf8");for(const m of s.matchAll(/<el-table-column\b[^>]*>/gs)){if(/type="selection"/.test(m[0])&&!/\bfixed\b/.test(m[0]))bad.push(f+":"+(s.slice(0,m.index).split("\n").length))}}console.log(bad.length,bad.join("\n"))'`
-
-el-table-v2 的勾选列不在此脚本覆盖范围（`columns` 配置不是模板标签），按规则正文人工核对 `fixed: 'left'`。
-
-**Chrome 验证**：把视口缩到表格出现横向滚动，拖到最右 → 勾选列仍贴在表格左边缘、全选框与每行勾选框可点；点表头全选框后选中态正确回填到操作行的「已选中 N」。
 
 ---
 
