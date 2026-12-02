@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAPD 用例联动汇总</title>
+<style>
+  :root{ --bg:#f5f7fa; --panel:#fff; --line:#e3e8ef; --text:#1f2937; --muted:#6b7280; --pri:#2563eb; --green:#17a45f; --amber:#e6a23c; --red:#e5484d; --violet:#7c3aed; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1440px;margin:0 auto;padding:24px}
+  a{color:var(--pri);text-decoration:none} a:hover{text-decoration:underline}
+  header .crumb{font-size:12px;color:var(--muted);margin-bottom:6px}
+  h1{margin:0 0 4px;font-size:24px}
+  .sub{margin:0 0 12px;color:var(--muted);font-size:13px}
+  .notice{padding:8px 12px;border-radius:8px;background:#fff4e0;border:1px solid #f0d3a0;color:#8a5a12;font-size:13px;margin-bottom:16px}
+  .cards{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card .n{font-size:26px;font-weight:650;line-height:1.2}
+  .card .l{color:var(--muted);font-size:12px;margin-top:4px}
+  .card.g .n{color:var(--green)} .card.a .n{color:var(--amber)} .card.v .n{color:var(--violet)} .card.r .n{color:var(--red)}
+  .periods{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:170px;display:block}
+  .pcard.cur{outline:2px solid var(--pri)}
+  .pcard .t{font-weight:600} .pcard .m{color:var(--muted);font-size:12px;margin-top:4px}
+  .back{display:inline-block;margin-bottom:12px;font-size:13px}
+  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px;font-size:12px;cursor:pointer;color:var(--text)}
+  .chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+  input[type=search]{flex:1;min-width:220px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text)}
+  .triple{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:12px;margin-bottom:18px}
+  .pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-height:280px}
+  .pane h2{margin:0 0 10px;font-size:14px;display:flex;justify-content:space-between}
+  .pane h2 small{color:var(--muted);font-weight:400}
+  .list{max-height:300px;overflow:auto}
+  .item{padding:7px 9px;border-radius:7px;cursor:pointer;border:1px solid transparent;margin-bottom:3px}
+  .item:hover{background:#f3f6fb} .item.on{background:#eaf1fe;border-color:#b9d0ff}
+  .item .id{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--pri)}
+  .item .nm{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kv{display:grid;grid-template-columns:88px 1fr;gap:6px 10px;font-size:13px;margin-bottom:10px}
+  .kv .k{color:var(--muted)}
+  .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;border:1px solid var(--line)}
+  .tag.confirmed{background:#e6f6ec;color:#0b5c3a;border-color:#a7e0bf}
+  .tag.candidate{background:#eaf1fe;color:#1d4ed8;border-color:#bcd0ff}
+  .tag.weak{background:#f4efff;color:#6d28d9;border-color:#d9c9ff}
+  .tag.manual{background:#fff4e0;color:#8a5a12;border-color:#f0d3a0}
+  .tag.gap,.tag.no-target{background:#fdecec;color:#b0252a;border-color:#f5c2c4}
+  .tag.pass{background:#e6f6ec;color:#0b5c3a} .tag.blocked{background:#fdecec;color:#b0252a}
+  .box{border:1px dashed var(--line);border-radius:8px;padding:10px;margin-bottom:10px;background:#fafbfd}
+  .box .h{font-size:12px;color:var(--muted);margin-bottom:4px}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#eef2f7;padding:1px 5px;border-radius:4px}
+  .tableBox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:500;background:#fafbfd}
+  tbody tr{cursor:pointer} tbody tr:hover{background:#f3f6fb}
+  td.nm{max-width:420px}
+  .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;color:var(--muted);font-size:12px}
+  .pager button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:4px 10px;cursor:pointer;color:var(--text)}
+  footer{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.8}
+  @media(max-width:1000px){.cards{grid-template-columns:repeat(3,1fr)}.triple{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="crumb" id="crumb"></div>
+    <h1 id="title"></h1>
+    <p class="sub" id="sub"></p>
+    <div id="notice"></div>
+  </header>
+  <section class="cards" id="cards"></section>
+  <div id="periodNav"></div>
+  <section class="filters">
+    <div class="chips" id="domainChips"></div>
+    <div class="chips" id="statusChips"></div>
+    <input type="search" id="q" placeholder="搜索用例名 / caseId / 本地 spec">
+  </section>
+  <section class="triple">
+    <div class="pane"><h2>① 远程用例（TAPD）<small id="remoteCount"></small></h2><div class="list" id="remoteList"></div></div>
+    <div class="pane"><h2>② 本地推导 / 映射<small>Playwright</small></h2><div id="localPane"></div></div>
+    <div class="pane"><h2>③ 执行结果<small>真实浏览器</small></h2><div id="execPane"></div></div>
+  </section>
+  <section class="tableBox">
+    <div id="count" style="color:var(--muted);font-size:12px;margin-bottom:8px"></div>
+    <table><thead><tr><th>caseId</th><th>用例名</th><th>功能域</th><th>期数</th><th>关联</th><th>本地 spec</th><th>执行</th><th>人工</th></tr></thead><tbody id="tbody"></tbody></table>
+    <div class="pager" id="pager"></div>
+  </section>
+  <footer id="foot"></footer>
+</div>
+<script>
+window.__errs = [];
+window.addEventListener('error', e => window.__errs.push(e.message));
+const DATA = /*__DATA__*/;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const view = DATA.view || {kind:'all'};
+const CASES = DATA.cases || [];
+const state = {domain:'all', status:'all', q:'', page:1, sel:null, size:12};
+const STATUS = [['all','全部'],['confirmed','已确认'],['candidate','候选'],['weak','低置信'],['manual','人工'],['gap','缺口'],['no-target','无落点']];
+const P = Object.fromEntries((DATA.periods||[]).map(p=>[p.slug,p.name]));
+
+function filtered(){
+  const q = state.q.trim().toLowerCase();
+  return CASES.filter(c =>
+    (state.domain==='all'||c.domain===state.domain) &&
+    (state.status==='all'||c.link===state.status) &&
+    (!q || (c.name+' '+c.caseId+' '+(c.derived&&c.derived.localSpec||'')).toLowerCase().includes(q))
+  );
+}
+function linkTag(l){ return '<span class="tag '+esc(l)+'">'+esc(({confirmed:'已确认',candidate:'候选',weak:'低置信',manual:'人工',gap:'缺口','no-target':'无落点'})[l]||l)+'</span>'; }
+
+function renderHeader(){
+  const isPeriod = view.kind==='period';
+  const cur = isPeriod ? (DATA.periods||[]).find(p=>p.slug===view.slug) : null;
+  document.title = (isPeriod ? (cur?cur.name:'期数详情')+' · ' : '') + (DATA.meta&&DATA.meta.title || 'TAPD 用例联动汇总');
+  $('#title').textContent = isPeriod ? (cur?cur.name:'期数详情') : (DATA.meta&&DATA.meta.title || 'TAPD 用例联动汇总');
+  $('#crumb').innerHTML = isPeriod
+    ? '<a class="back" href="../index.html">← 返回总入口</a> · 期数详情'
+    : '总入口 · 全部期数';
+  const m = DATA.meta||{};
+  $('#sub').textContent = '项目 '+(m.workspaceId||'—')+' · 环境 '+(m.env||'—')+' · 生成于 '+(m.generatedAt||'').slice(0,19).replace('T',' ')+' · 归期来源：'+(m.periodLabel||'—');
+  const notes = [];
+  if(m.periodSource==='inferred') notes.push('⚠ 期数按用例创建批次推断，非 TAPD 计划关联，待人工确认。');
+  if((DATA.plans||[]).some(p=>!p.linked)) notes.push('TAPD 计划-用例精确关联未取得；计划清单见页尾，未把推断结果冒充计划关联。');
+  if(m.derived && m.derived.status!=='derived') notes.push('推导标记状态：'+m.derived.status+'（提交门禁会阻断，请重跑推导）。');
+  $('#notice').innerHTML = notes.length ? notes.map(n=>'<div class="notice">'+esc(n)+'</div>').join('') : '';
+}
+function renderCards(){
+  const s = DATA.stats||{};
+  const items = [
+    ['TAPD 用例', s.tapdCases, ''],
+    ['本地用例', s.localCases, ''],
+    ['可信关联', s.confirmed, 'g'],
+    ['已执行通过', s.passed, 'g'],
+    ['人工闸门', s.humanGate, 'a'],
+    ['缺口 / 无落点', (s.gap||0)+(s.noMatch||0), 'r']
+  ];
+  $('#cards').innerHTML = items.map(([l,n,c])=>'<div class="card '+c+'"><div class="n">'+esc(n)+'</div><div class="l">'+esc(l)+'</div></div>').join('');
+}
+function renderPeriodNav(){
+  const ps = DATA.periods||[];
+  const isPeriod = view.kind==='period';
+  let h = '';
+  if(isPeriod) h += '<div class="periods"><a class="pcard" href="../index.html"><div class="t">← 总入口</div><div class="m">全部 '+esc((DATA.stats||{}).tapdCases||0)+' 条</div></a>';
+  else h += '<div class="periods">';
+  for(const p of ps){
+    const cur = isPeriod && p.slug===view.slug;
+    const href = isPeriod ? esc(p.slug)+'.html' : 'periods/'+esc(p.slug)+'.html';
+    h += '<a class="pcard'+(cur?' cur':'')+'" href="'+href+'"><div class="t">'+esc(p.name)+'</div><div class="m">'+esc(p.total)+' 条 · 已确认 '+esc(p.confirmed||0)+' · 通过 '+esc(p.passed||0)+' · 人工 '+esc(p.human||0)+'</div></a>';
+  }
+  h += '</div>';
+  $('#periodNav').innerHTML = h;
+}
+function renderChips(){
+  const ds = DATA.domains||[];
+  $('#domainChips').innerHTML = '<button class="chip'+(state.domain==='all'?' on':'')+'" data-d="all">全部域 '+CASES.length+'</button>' +
+    ds.map(d=>'<button class="chip'+(state.domain===d.name?' on':'')+'" data-d="'+esc(d.name)+'">'+esc(d.name)+' '+esc(d.total)+'</button>').join('');
+  $('#statusChips').innerHTML = STATUS.map(([k,l])=>'<button class="chip'+(state.status===k?' on':'')+'" data-s="'+k+'">'+esc(l)+'</button>').join('');
+  $('#domainChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{state.domain=b.dataset.d;state.page=1;render();});
+  $('#statusChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{state.status=b.dataset.s;state.page=1;render();});
+}
+function renderList(list){
+  $('#remoteCount').textContent = list.length+' 条';
+  $('#remoteList').innerHTML = list.slice(0,300).map(c=>
+    '<div class="item'+(state.sel===c.caseId?' on':'')+'" data-id="'+esc(c.caseId)+'"><span class="id">'+esc(c.caseId)+'</span><span class="nm">'+esc(c.name)+'</span></div>').join('') || '<div style="color:var(--muted)">无匹配用例</div>';
+  $('#remoteList').querySelectorAll('.item').forEach(el=>el.onclick=()=>select(el.dataset.id));
+}
+function select(id){
+  state.sel=id;
+  const c = CASES.find(x=>x.caseId===id);
+  if(!c) return;
+  const s=c.seed||{}, d=c.derived||{}, e=c.execution;
+  const cand = c.candidate
+    ? '<div class="box"><div class="h">AI 候选（'+(c.candidate.level==='high'?'高置信':'低置信 · 相似度 '+(c.candidate.score*100).toFixed(0)+'%')+'）</div><div><code>'+esc(c.candidate.file)+'</code> › '+esc(c.candidate.title)+'</div><div style="color:var(--muted);font-size:12px">相似度 '+esc(c.candidate.score.toFixed(3))+' · 仅供人工裁决，不会自动确认</div></div>'
+    : '<div class="box"><div class="h">AI 候选</div><div style="color:var(--muted)">无候选（该域无本地 spec 或全库无匹配）</div></div>';
+  $('#localPane').innerHTML =
+    '<div class="kv"><span class="k">caseId</span><span><code>'+esc(c.caseId)+'</code></span>'+
+    '<span class="k">功能域</span><span>'+esc(c.domain)+'</span>'+
+    '<span class="k">菜单</span><span>'+esc(s.menu||'—')+'</span>'+
+    '<span class="k">路由</span><span>'+esc((s.routes||[]).join(' / ')||'—')+'</span>'+
+    '<span class="k">关联 spec</span><span>'+esc((s.specs||[]).join(', ')||'—')+'</span>'+
+    '<span class="k">映射落点</span><span>'+esc(d.localSpec||'—')+' <span style="color:var(--muted)">'+esc(d.localTitle||'')+'</span></span>'+
+    '<span class="k">模式</span><span>'+esc(s.mode||'—')+'</span></div>'+
+    cand+
+    '<div class="box"><div class="h">推导标记</div><div>localHash <code>'+esc((DATA.meta.derived||{}).localHash||'—')+'</code></div><div style="color:var(--muted);font-size:12px">状态 '+esc((DATA.meta.derived||{}).status||'—')+' · 由 playwright-derive.mjs 生成</div></div>';
+  const badge = e ? '<span class="tag '+esc(e.status)+'">'+esc(e.status)+'</span>' : '<span class="tag">未执行</span>';
+  $('#execPane').innerHTML =
+    '<div class="kv"><span class="k">状态</span><span>'+badge+'</span>'+
+    '<span class="k">执行时间</span><span>'+esc(e?e.at:'—')+'</span>'+
+    '<span class="k">执行人</span><span>'+esc(e?e.by:'—')+'</span>'+
+    '<span class="k">operator</span><span>'+esc(e&&e.operator?e.operator:'—')+'</span>'+
+    '<span class="k">路由</span><span>'+esc(e&&e.route?e.route:'—')+'</span></div>'+
+    '<div class="box"><div class="h">证据 / 备注</div><div>'+esc(e?e.evidence:'尚无执行记录；人工闸门用例需人接管浏览器后写入 results.json')+'</div></div>'+
+    '<div class="box"><div class="h">远程与断言</div><div><a href="'+esc(c.tapdUrl)+'" target="_blank" rel="noopener">打开 TAPD 用例 ↗</a></div>'+
+    '<div style="margin-top:6px"><b>步骤</b><div>'+esc((c.steps||'—').replace(/<br\s*\/?>/g,' / '))+'</div></div>'+
+    '<div style="margin-top:6px"><b>预期</b><div>'+esc((c.expectation||'—').replace(/<br\s*\/?>/g,' / '))+'</div></div></div>';
+  $('#remoteList').querySelectorAll('.item').forEach(el=>el.classList.toggle('on',el.dataset.id===id));
+}
+function renderTable(list){
+  const pages=Math.max(1,Math.ceil(list.length/state.size));
+  state.page=Math.min(state.page,pages);
+  const rows=list.slice((state.page-1)*state.size,state.page*state.size);
+  $('#count').textContent='筛选结果 '+list.length+' 条 · 第 '+state.page+'/'+pages+' 页';
+  $('#tbody').innerHTML=rows.map(c=>
+    '<tr data-id="'+esc(c.caseId)+'"><td><code>'+esc(c.caseId)+'</code></td><td class="nm">'+esc(c.name)+'</td><td>'+esc(c.domain)+'</td><td>'+esc(P[c.period]||c.period)+'</td><td>'+linkTag(c.link)+'</td><td>'+esc((c.derived||{}).localSpec||'—')+'</td><td>'+(c.execution?'<span class="tag '+esc(c.execution.status)+'">'+esc(c.execution.status)+'</span>':'—')+'</td><td>'+(c.humanGate?'<span class="tag manual">人工</span>':'—')+'</td></tr>').join('') || '<tr><td colspan="8" style="color:var(--muted)">无匹配用例</td></tr>';
+  $('#tbody').querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=()=>select(tr.dataset.id));
+  $('#pager').innerHTML='<button id="prev"'+(state.page<=1?' disabled':'')+'>上一页</button><span>'+state.page+' / '+pages+'</span><button id="next"'+(state.page>=pages?' disabled':'')+'>下一页</button>';
+  $('#prev').onclick=()=>{state.page--;render();}; $('#next').onclick=()=>{state.page++;render();};
+}
+function renderFoot(){
+  const m=DATA.meta||{};
+  $('#foot').innerHTML='<div><b>数据来源</b></div>'+(m.sources||[]).map(s=>'<div>· '+esc(s)+'</div>').join('')+
+    '<div style="margin-top:8px"><b>TAPD 测试计划清单</b>（linked=false 表示精确关联未取得）</div>'+
+    (DATA.plans||[]).map(p=>'<div>· '+esc(p.name)+' ['+esc(p.status)+'] '+(p.linked?'已关联':'未关联')+' — '+esc(p.note||'')+'</div>').join('')+
+    '<div style="margin-top:8px">候选相似度只作建议；只有人工确认或真实执行才计入「可信关联」。生成只替换数据区，未改引擎。</div>';
+}
+function render(){
+  renderHeader();renderCards();renderPeriodNav();renderChips();
+  const list=filtered();
+  renderList(list);renderTable(list);
+  if(state.sel && list.some(c=>c.caseId===state.sel)) select(state.sel);
+  else if(list.length){ state.sel=list[0].caseId; select(state.sel); }
+  else { $('#localPane').innerHTML='<div style="color:var(--muted)">无匹配用例</div>'; $('#execPane').innerHTML='<div style="color:var(--muted)">无匹配用例</div>'; }
+  renderFoot();
+}
+$('#q').addEventListener('input',e=>{state.q=e.target.value;state.page=1;render();});
+render();
+</script>
+</body>
+</html>

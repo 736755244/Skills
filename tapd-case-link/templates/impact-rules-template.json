@@ -1,0 +1,21 @@
+{
+  "_note": "提交门禁的本地推导补充规则。只影响 derive-impact.mjs / pre-commit，不参与 TAPD 对齐，不写 caseId。",
+  "_scope": "local-only",
+  "_usage": "放到 <work>/impact-rules.json 会自动读取；或用 derive-impact.mjs --rules <file> 指定。paths 为源码目录前缀，tokens 为独占路径词（长度 >= 4，且不应被多个 spec 共享）。",
+  "specs": {
+    "e2e/specs/order-delivery.spec.ts": {
+      "paths": [
+        "src/views/order/delivery",
+        "src/api/order/delivery"
+      ],
+      "tokens": []
+    },
+    "e2e/specs/student-paying.spec.ts": {
+      "paths": [
+        "src/views/student/paying",
+        "src/api/student/paying"
+      ],
+      "tokens": []
+    }
+  }
+}

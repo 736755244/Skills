@@ -1,0 +1,7 @@
+#!/bin/sh
+# tapd-case-link generated pre-commit — 修改请改 assets/pre-commit 后重新安装
+# 职责：按本次提交改动的文件反推受影响的本地 Playwright 用例
+#       只推导、不跑测、不关联 TAPD、不改写文件、不自动 git add
+# 模式：E2E_HOOK_MODE=warn（默认，只推导并提示）| check（用例未随代码更新时阻断）
+# 跳过：E2E_HOOK_SKIP=1（仅本次生效，不算通过）
+exec node "{{SKILL_ROOT}}/scripts/pre-commit-gate.mjs" --work "{{WORK}}" --project "$(git rev-parse --show-toplevel)"

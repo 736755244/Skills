@@ -1,0 +1,27 @@
+{
+  "_note": "功能域种子是人工确认项。key 必须与 TAPD 用例目录名一致；routes 取运行时菜单，不取静态路由文件。",
+  "交付订单": {
+    "specs": ["order-delivery.spec.ts"],
+    "routes": ["/order/delivery"],
+    "menu": "订单管理 › 交付订单",
+    "mode": "AUTO"
+  },
+  "运营管理": {
+    "specs": ["operation-allocation-plan.spec.ts", "live-operations.spec.ts"],
+    "routes": ["/operation/allocation-plan"],
+    "menu": "运营管理 › 分配计划",
+    "mode": "AUTO"
+  },
+  "分账标签": {
+    "specs": [],
+    "routes": ["/order/ledger-tag"],
+    "menu": "订单管理 › 分账标签",
+    "mode": "GAP"
+  },
+  "企微侧边栏": {
+    "specs": [],
+    "routes": [],
+    "menu": "企微客户端侧边栏（非后台菜单）",
+    "mode": "MANUAL"
+  }
+}
