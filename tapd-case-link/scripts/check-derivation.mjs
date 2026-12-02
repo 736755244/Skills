@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 校验推导标记是否过期。可被 pre-commit-gate 复用（导出 check）。
+ * 校验推导标记是否过期。
  * 用法：node check-derivation.mjs --work <work> [--project <root>] [--strict] [--refresh-list]
  */
 import { spawnSync } from 'node:child_process'
@@ -71,7 +71,6 @@ export function check(work, opts = {}) {
   if (exists(resultsPath)) {
     const blocked = (readJson(resultsPath).records || []).filter((r) => r.status === 'blocked').length
     if (blocked) report.warnings.push(`${blocked} 条执行结果为 blocked`)
-    report.counts.hookSkips = (readJson(resultsPath).hookSkips || []).length
   }
   return report
 }

@@ -18,23 +18,23 @@
 # tapd-case-link 结果
 
 - 状态：completed / partial / blocked
-- 触发语义：更新用例 / 执行用例 / 装 hook / 发布汇总
+- 触发语义：更新用例 / 执行用例 / 发布汇总
 - 输入：TAPD 项目 ID、快照路径、playwright --list 来源、seed / relations / period-rules
 - 实际范围：用例数、功能域数、期数、被排除项（废弃路由 / 无用例页面）
 - 产物：tapd/*、local/*、_derivation.json、_mapping.csv、results.json、linkage-data.json、report/*
 - 命令：逐条列出实际执行的脚本与参数
 - 浏览器动作：chrome-devtools / Playwright 的页面、账号、路由、断言、截屏
 - 校验证据：validate-dashboard 输出、浏览器渲染检查项、负向测试
-- 人工确认：映射确认人、HUMAN-GATE operator、hook 安装确认、发布确认
+- 人工确认：映射确认人、HUMAN-GATE operator、发布确认
 - 阻塞：现象、原因、复跑命令
 - 后续：未确认映射、待采指标、下一期增量
 ```
 
 ## 3. 确认分三类
 
-1. **显式调用**：本技能由「更新用例 / 执行用例」触发；安装 git hook、回写 TAPD、发布在线链接需单独明确指令。
-2. **文件范围**：只写 `<work>/` 下的产物与（显式安装时）`.git/hooks/pre-commit`；不改存量 spec、不改 `package.json`、不动用户 `node_modules`。
-3. **外部副作用**：`git commit`、TAPD 写操作、静态托管上线，一律先确认再执行；hook 只读暂存区并打印清单，不改写文件、不 `git add`、不 `git commit`。
+1. **显式调用**：本技能由「更新用例 / 执行用例」触发；回写 TAPD、发布在线链接需单独明确指令。
+2. **文件范围**：只写 `<work>/` 下的产物；不改存量 spec、不改 `package.json`、不动用户 `node_modules`、不安装 git hook。
+3. **外部副作用**：`git commit`、TAPD 写操作、静态托管上线，一律先确认再执行。提交门禁由目标项目仓库独立维护，不属于本技能的文件范围。
 
 范围变化（新增功能域、新增期数、切换工作目录）后必须重新确认。
 

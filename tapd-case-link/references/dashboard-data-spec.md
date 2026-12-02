@@ -75,7 +75,7 @@
 ```json
 {
   "rules": [
-    { "slug": "v281-pay", "name": "V2.8.1 支付随机立减", "idRange": ["1001955", "1002063"] },
+    { "slug": "v281-batch", "name": "V2.8.1 批次（按创建日归集，非计划关联）", "idRange": ["1001955", "1002063"] },
     { "slug": "v28-scrm6", "name": "V2.8 SCRM 六期", "idRange": ["1001476", "1001847"] }
   ],
   "fallback": "unscheduled"

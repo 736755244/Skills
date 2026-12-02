@@ -21,7 +21,7 @@
 | `apifox-link` | 按后端契约核对并逐条确认 API 对接 | `/apifox-link` |
 | `clean-build-vue3` | 按确认范围清理转换产物 | `/clean-build-vue3` |
 | `coding-map` | 将迭代、需求或架构整理为可交互代码地图 | `/coding-map` |
-| `tapd-case-link` | TAPD 用例与本地 Playwright E2E 联动：caseId 映射、按期数汇总看板；提交门禁只做纯本地改动文件→用例推导 | `/tapd-case-link` |
+| `tapd-case-link` | TAPD 用例与本地 Playwright E2E 联动：caseId 映射、按期数汇总看板 | `/tapd-case-link` |
 | `frontend-architecture` | Vue3 + TypeScript 的模块、组件、状态与数据边界设计 | `/frontend-architecture` |
 
 ## 职责边界
@@ -33,7 +33,7 @@
 - 详情页采用 `detail/:params` 编码路径参数；编码仅用于序列化与降低可读性，不是敏感数据保护或鉴权机制，详见 [standards.md](transfer-to-vue3/standards.md)。
 - 接口契约类型（请求入参、响应体、行/项、字典枚举）只定义在 `src/api/**`，同一文件固定三段顺序：`import` → 类型区（全部 `type` / `interface` 在上）→ 接口方法区（`export const` 在下）；方法签名和 `request.get<...>` 不留匿名对象字面量。组件本地类型（`Props` / `Emits`、弹窗 `open()` 参数、composable 入参与返回、`Pick`/`Omit` 纯 UI 类型）留在组件内，见 checklist E-009。
 - `ui-verify-playwright` 使用 Playwright Chrome 做可复跑 E2E；转换类 Skill 的页面证据使用 Chrome DevTools MCP。两者不能互相替代。
-- `tapd-case-link` 以 TAPD 用例为唯一范围锚点，存量 spec 不改造，caseId 走 `_mapping.csv`。**git hook 只按改动文件反推受影响的本地 Playwright 用例**（纯本地、不跑测、不关联 TAPD），默认 `warn` 只提示，`E2E_HOOK_MODE=check` 才阻断；两边对齐（拉 TAPD / 映射 / 汇总）必须用户明确说才执行，hook 绝不触发。回写 TAPD、安装 hook、发布在线链接与 `git commit` 均需显式调用，候选相似度不得自动升级为人工确认。
+- `tapd-case-link` 以 TAPD 用例为唯一范围锚点，存量 spec 不改造，caseId 走 `_mapping.csv`。两边对齐（拉 TAPD / 映射 / 汇总）必须用户明确说才执行。回写 TAPD、发布在线链接与 `git commit` 均需显式调用，候选相似度不得自动升级为人工确认。提交门禁（改动文件 → 受影响用例）由目标项目根目录 `hooks/` 独立维护，不属于本技能。
 
 ## 目录约定
 
