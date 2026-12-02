@@ -196,6 +196,78 @@ const getBindValue = computed(() => ({ ...useAttrs(), ...props }))
 - 页面内联抽屉同样换 `<Drawer v-model>`，有 watch-visible 的按上条迁移，随页面逻辑走。
 - 全库批量替换前按 [result-contract.md](./result-contract.md) 第 3 节展示影响范围和备份位置并确认；先做 1 个简单抽屉 + 1 个带 `watch(visible)` 的样板，真机验证通过再规模化，范围由用户定、不自动扩张。
 
+### 提示条统一：全局 TipAlert（2026-12-01 起）
+
+页面内的说明 / 提示 / 告警块一律收敛到全局组件 `src/components/TipAlert/index.vue`（`unplugin-vue-components` 自动注册，模板直接写 `<TipAlert>`）：不再出现裸 `<el-alert>`，也不再用自绘卡片（原 `StatCardV2` 已删除）。此条是工程基线，不属于某次转换的临时适配。
+
+**默认值由组件给，调用点不重复声明**：
+
+| 属性 | 默认 | 说明 |
+|---|---|---|
+| `type` | `primary` | 与已删除的 `StatCardV2` 默认档一致（原来蓝色，别收口成灰色）；要中性灰显式写 `type="info"` |
+| `showIcon` | `false` | **不显示状态图标**，语义只靠底色与文字色；单个调用点需要图标才显式写 `show-icon`，不改默认值 |
+| `closable` | `false` | 提示条不提供右上角关闭 |
+| 下间距 | `margin-bottom:16px` | 全局 `.el-alert.tip-alert` 给 |
+| 动画 | 无 | 全局关掉 `transition` 与 `.el-alert-fade-*`，不再淡入淡出 |
+
+**调用点只写「这一次才有的东西」**，与默认值相同的属性一个都不要传：
+
+| 不要写 | 原因 |
+|---|---|
+| `:closable="false"` | 就是默认值；要关闭按钮才写 |
+| `type="primary"` | 就是默认值；只有 info / warning / error / success 需要写 |
+| `style="margin-bottom: 16px"` | 与全局默认一致，重复声明只会让「哪来的间距」变得不可查 |
+| `style="margin-top: 4px"` 一类自定义间距 | 间距统一由全局给，不在调用点微调 |
+| `class="mb-4"` / `mb-12px` / `mb-20px` / `mt-8px` 等间距工具类 | 同上，间距类一律不挂 |
+
+页面 `<style>` 里也**不准写 `.el-alert.xxx { margin-* }` 覆盖下边距**（包括 `margin-bottom: 0`）——那是「同一组件在不同页面间距不同」的源头。class 只留给布局用途（`flex: 1` / `flex-shrink: 0`），且选择器里的声明只能剩布局属性；某个 class 的规则块删到只剩 margin 时，连规则块和调用点上的 class 一起删，不留死类。
+
+**`type` 直接复用 el-alert 自己的联合类型，组件不做任何值转换**：
+
+```ts
+import type { AlertProps } from 'element-plus'
+
+/** 外部传什么、渲染就是什么 */
+type TipAlertType = AlertProps['type'] // primary | success | info | warning | error
+```
+
+- 红用 `error`。`danger` 是 button / tag 体系的叫法，**el-alert 没有 `.el-alert--danger` 样式**，直接传会渲染成白底黑字的裸块（图标也是黑的）。组件已在类型层面不收 `danger`，写了就是编译错误——不要再用 `computed` 把它们映射成同一色兜底，错误暴露在编译期比运行期静默降级好。
+- 语义分配：`primary` 强调/默认、`info` 中性说明、`success` 通过、`warning` 提醒、`error` 阻断/失败。
+
+**内部排版一律走 el-alert 官方**：页面不写 `font-size` / `color` / `line-height` / `padding`，颜色只用 `type` 表达。提示条**默认不带图标**，文案里也不要加 emoji 当图标（`el-tag` 上的 ⚠️ 一类状态标记不受此限）。
+
+**图标默认关；某个调用点真要开，也按普通档**：EP 对带 `description` 的 alert 会自动切 `is-big`（图标 28px + 右距 12px），比只有标题的普通档（16px + 8px）大一倍，视觉上压过正文。全局层已把它压回普通档，避免显式开图标时突然放大：
+
+```scss
+.el-alert.tip-alert { --el-alert-icon-large-size: var(--el-alert-icon-size); }
+.el-alert.tip-alert .el-alert__icon.is-big { margin-right: 8px; }
+```
+
+**页面级只碰布局，且用工具类表达**：页面里**不出现 `.el-alert` 选择器**——需要占满剩余宽度 / 不被压缩时，直接把 unocss 工具类挂在组件上：`<TipAlert class="flex-1">`、`<TipAlert class="flex-shrink-0">`（`flex-1` = `1 1 0%`，与 `flex: 1` 等价）。**不要**再起 `.tip-card` / `.toolbar-hint` / `.notice` 这类名字、写 `.父级 .el-alert.xxx { flex: 1 }` 的规则块：EP 的 alert 样式按需注入、晚于 `src/styles/index.scss`，为压过它得提到 ≥0,2,0，而这正是同一组件在不同页面长出不同间距的起点。间距、配色、字号一律不改——**包括「把下边距归零」**，那同样是分叉的起点。组件删了/改过之后还要回头清死规则：调用点没了、样式块还留着的情况很常见（如 `GoodsTab` 的 `.head-card .tip-card`）。
+
+**从自绘卡片 / StatCardV2 迁移时的属性映射**：
+
+| 旧写法 | 新写法 |
+|---|---|
+| `type="primary"` 或不写 | 不写（走默认 primary） |
+| `type="danger"` | `type="error"` |
+| `label="…"` / `:label="…"` | 默认插槽正文（**不要**塞 `title`，title 是 16px 加粗的另一档） |
+| `:accent` / `show-icon` / 自绘图标位 | 删除，提示条不再显示图标 |
+| 页内 `.xxx { font-size:13px; color: … }` | 整块删除，字号颜色走官方 |
+
+**批量替换口径**：
+
+- 只替换标签名与属性，**不要顺手跑 Prettier 全量格式化**——一次整篇重排会让 diff 从「属性替换」变成上千行 churn，评审与回归都没法做。用脚本按标签正则替换并保留原缩进。
+- 替换完逐处核对 `type` 语义，**原来蓝色的不能变成灰色**：判定不能只看「新代码有没有 `type`」，要拿 HEAD 版的 `StatCardV2` / `el-alert` 标签（含跨行属性）与工作区的 `TipAlert` 逐个对比，并把各自组件的默认值算进去（`StatCardV2` 默认 `primary`、`el-alert` 默认 `info`）。
+- 验收：目标目录 `grep -c "<el-alert"` 为 0、`<StatCardV2` 为 0；浏览器里提示条**没有图标节点**（`.el-alert__icon` 不存在）、文字从内边距起排、下间距 16px、无淡入淡出；红色语义用 `error`，灰色说明用 `info`。
+
+三个必踩坑：
+
+- **`<slot></slot>` 不能自闭合**：写 `<slot />` 会触发 ESLint `vue/html-self-closing`，dev overlay 直接卡死整站。`ts:check` 抓不到这类模板 lint 错误，只有起服务看浏览器 error overlay 才能发现。
+- **只给 `title` 的提示条会被 el-alert 当成「有描述」**：只要给它传了 default 插槽（哪怕内容为空、哪怕外面包了 `v-if`），它就按「有描述」渲染——标题从 14px 顶到 16px（若开了图标还会切 `is-big` 28px）。所以默认插槽必须写成**具名 + v-if**：`<template v-if="$slots.default" #default><slot></slot></template>`；只包一层非具名的 `<template v-if>` 拦不住，slot 对象里 `default` 依旧存在。症状是「明明只有标题，标题却比页面正文大一号」，验证时量 `.el-alert__title` 的 `fontSize`（14 / 16）。
+- **删组件后要手清 `src/types/auto-components.d.ts`**：生成器不会自动删除已删组件的声明，残留声明会让类型指向不存在的文件。
+- **提示条内部的标题不要自己画 `<div class="xxx-title">`**：标题走 `#title` 插槽（`<template #title>…</template>`），正文走默认插槽。自己画的标题 div 拿不到官方档位（有正文时 16px 加粗、只有标题时 14px），而且要拆掉原来那层 `<div>` 包裹——默认插槽渲染在 `<p class="el-alert__description">` 里，往里塞 `<div>` 是非法嵌套，浏览器会把 `<p>` 提前闭合。
+
 
 ---
 

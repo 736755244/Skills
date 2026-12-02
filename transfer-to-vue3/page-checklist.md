@@ -25,7 +25,7 @@ tags:
 | **T-** 表格列 | T-001 ~ T-011 | **R-** 路由/列表/操作列/一屏/空态/Tab | R-001 ~ R-010 |
 | **F-** 表单校验 | F-001 ~ F-008 | **U-** 用户授权例外（2026-09-15） | U-001 ~ U-008 |
 | **V-** 数值字段 | V-001 ~ V-007 | **E-** 导出 / 接口化 / 详情页 / API 类型 | E-001 ~ E-009 |
-| **P-** 提示与成功文案 | P-001 ~ P-004 | **D-** 字典列/字典刷新链 | D-001 ~ D-003 |
+| **P-** 提示文案与提示条 | P-001 ~ P-005 | **D-** 字典列/字典刷新链 | D-001 ~ D-003 |
 | **L-** 加载态与列表按钮状态（2026-11-27） | L-001 ~ L-009 | | |
 | | | **总** | 98 条 |
 
@@ -348,7 +348,7 @@ tags:
 
 ---
 
-## P — 提示与成功文案（4 条）
+## P — 提示与成功文案（5 条）
 
 ### P-001 前端提示用 message.warning（不用 error）
 
@@ -375,6 +375,12 @@ tags:
 
 **规则**：`src/utils/`、`src/hooks/web/`、自定义 `useXxx` 等系统层工具方法可用 `message.error`（属于"系统层统一提示"，与 axios 拦截器同语义）。调用方调用全局工具时不需要再手工 `try/catch` 改 toast 类型。
 **示例**：`src/utils/domUtils.ts` 的 `copyToClipboard` 失败分支直接 `ElMessage.error('复制失败，请手动复制')` 是允许的。
+
+### P-005 页面内提示条统一用 TipAlert
+
+**规则**：页面里的说明 / 提示 / 告警块一律用全局 `<TipAlert>`（自动注册），不写裸 `<el-alert>`，也不自绘提示卡片。`type` 只取 el-alert 原生 5 种：`primary`（默认）/ `success` / `info` / `warning` / `error`；红色用 `error`，**不写 `danger`**——el-alert 没有 `.el-alert--danger` 样式，传了会渲染成白底黑字（组件已在类型层面拒绝该值）。字号、颜色、内边距、间距全走 el-alert 官方：页内**不出现 `.el-alert` 选择器**，需要占满剩余宽度 / 不被压缩时用 unocss 工具类挂在组件上（`class="flex-1"` / `class="flex-shrink-0"`），也不再起 `.tip-card` / `.toolbar-hint` 这类名字写规则块。标题走 `#title` 插槽，正文走默认插槽，不自己画 `<div class="xxx-title">`。
+**自动检测**：`grep -c "<el-alert" src/views/<本次目录>/` 应为 0；`grep -rn "el-alert" src/views/<本次目录>/` 命中若落在 `<style>` 里即为违规（样式里不该出现这个选择器）；`grep -rn '<TipAlert' -A4 <本次目录>/ | grep 'type="danger"'` 应为 0（`el-button` 的 `danger` 允许）；`grep -rn ':closable="false"' <本次目录>/` 应为 0（默认值不传）；`grep -rn '<TipAlert' -A6 <本次目录>/ | grep -E "style=\"margin|class=\"(mb|mt)-"` 应为 0（不在调用点写间距）；`grep -rn "tip-card\|toolbar-hint" <本次目录>/` 应为 0（不用语义类名承载布局）。
+**Chrome 验证**：提示条**没有图标节点**（`.el-alert__icon` 不存在）、文字从内边距起排、**下间距一律 16px**（页面里不该出现 0 / 8 / 12px）、无淡入淡出；与按钮同行的提示条**宽度等于该行剩余空间**（`flex-1` 生效，不是缩到文字宽）；**只有标题的提示条标题是 14px**（带描述正文才是 16px，判定方式见 standards.md 第三个坑）；**原稿是蓝色的提示条不能被收成灰色**（灰色必须显式 `type="info"`）。详见 [standards.md](./standards.md) 第三节「提示条统一」。
 
 ---
 

@@ -7,7 +7,7 @@ description: "从 Vue3 dist 生产包解析依赖链并 1:1 还原用户选择�
 
 从 Vue3 dist（含压缩 chunk）还原标准 Vue3 `<script setup>` 页面。本 Skill 只处理用户选择的页面及其输入中已有的必要依赖链，不接权限，不自动调用其他 Skill。
 
-转换边界、输出目录、API/路由最小契约、样式范围、工程检查、文件范围和存量代码保护见 [standards.md](../transfer-to-vue3/standards.md)；状态和确认见 [结果契约](../transfer-to-vue3/result-contract.md)；**页面交付细则和 97 条验证规则见 [page-checklist.md](../transfer-to-vue3/page-checklist.md)**。
+转换边界、输出目录、API/路由最小契约、样式范围、工程检查、文件范围和存量代码保护见 [standards.md](../transfer-to-vue3/standards.md)；状态和确认见 [结果契约](../transfer-to-vue3/result-contract.md)；**页面交付细则和 98 条验证规则见 [page-checklist.md](../transfer-to-vue3/page-checklist.md)**。
 
 ## 输出位置
 
