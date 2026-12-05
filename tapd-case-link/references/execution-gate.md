@@ -72,3 +72,11 @@
 - 点击用例出三向详情：远程用例（TAPD 链接 + 步骤 + 预期）→ 本地 spec / 路由 / AI 候选与分数 → 执行结果（状态 + 证据 + operator）。
 
 执行一条后重跑 `build-mapping.mjs` 与 `build-dashboard.mjs`，不手改 HTML。
+
+实时执行时不必等这轮跑完：`serve-report.mjs` 起站点后，reporter 边跑边写 `results.json`，
+服务端把结果合并进内存副本并用 SSE 推给浏览器，看板实时刷新（甘特时间轴 + 执行看板）。
+详见 [live-report.md](live-report.md)。
+
+看板只有**一套口径**：TAPD 覆盖（`cases[].execution`）。
+本地 Playwright 的逐条执行记录与甘特时间轴不在看板上呈现；`results.json` 仍是执行结果的事实源，
+需要逐条明细时直接读它，不要为了「看板上能看到」而把两套口径混算。

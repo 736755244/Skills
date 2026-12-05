@@ -1,7 +1,7 @@
 ---
 name: tapd-case-link
 version: 1.0.0
-description: "本地 Playwright 用例与 TAPD 用例联动。TAPD 拉取、caseId 映射、两边对齐与按期数汇总均为独立动作，必须用户明确说才执行。"
+description: "本地 Playwright 用例与 TAPD 用例联动。TAPD 拉取、caseId 映射、两边对齐、实时报告站点与按期数汇总均为独立动作，必须用户明确说才执行。"
 triggers:
   - "更新用例"
   - "执行用例"
@@ -11,6 +11,9 @@ triggers:
   - "用例汇总"
   - "caseId 映射"
   - "tapd 用例"
+  - "实时报告"
+  - "打开看板"
+  - "执行看板"
 ---
 
 # TAPD 用例联动
@@ -69,6 +72,20 @@ node <技能目录>/scripts/build-mapping.mjs --work <work> [--seed <seed.json>]
 
 产出 `_mapping.csv`（唯一事实源，含 `confirmed` 人工确认列）与 `linkage-data.json`（看板数据源）。候选规则、caseId 规范、确认列语义见 [references/caseid-mapping.md](references/caseid-mapping.md)。重跑时保留已确认行与已执行结果，只追加新用例。
 
+**人工确认写回**（裁决结果落 `_mapping.csv` 的唯一入口）：
+
+```bash
+node <技能目录>/scripts/confirm-mapping.mjs --work <work> [--decisions <json>] [--by <确认人>]
+```
+
+`confirmations.json` 形如 `{ "TC-xxxxxxx": { "confirmed": "yes", "localSpec": "...", "localTitle": "...", "note": "..." } }`；
+只改列出的行，其余人工确认原样保留；`confirmed=yes` 必须同时有 `localSpec` 与 `localTitle`。
+**候选不自动升级**：需要建议时用 `propose-confirmations.mjs` 产出建议表，人工裁决后再交给 `confirm-mapping.mjs` 写回。
+
+```bash
+node <技能目录>/scripts/propose-confirmations.mjs --work <work>   # 只出建议，不改任何文件
+```
+
 ### 3.4 复核推导标记（可选）
 
 ```bash
@@ -92,6 +109,21 @@ node <技能目录>/scripts/validate-dashboard.mjs --work <work>
 
 静态校验必须 0 错误；有 Chrome 时还必须用 chrome-devtools 打开总入口与至少一个期数详情，确认无 JS 错误、筛选与详情联动可用，才能声称看板已验证。`ts:check` / `lint` 不能替代真实浏览器渲染。
 
+### 3.6 实时报告站点（可选，步骤 5 之后）
+
+```bash
+node <技能目录>/scripts/serve-report.mjs --work <work> [--port 4173] [--open]
+```
+
+把静态快照变成可访问的**网站**：`GET /api/stream`（SSE）把执行进度实时推给浏览器，看板随跑随变。
+页面含**实时状态条**与**执行看板**（待执行/执行中/通过/失败/阻塞·人工五列）。
+执行侧用 Playwright 自定义 reporter（`tapd-link-reporter.mjs`）边跑边写 `results.json`：
+`onTestBegin` 即写 `running`，看板的「执行中」列立刻出现该用例。
+看板只算 TAPD 覆盖这一套口径，本地逐条执行流水不呈现。
+
+细节见 [references/live-report.md](references/live-report.md)。**实时不改变事实源**：`results.json` 仍是执行结果唯一来源，
+`_mapping.csv` 仍是映射唯一来源；服务端只在内存里合并推送，不写任何文件。
+
 **发布为在线链接**是独立外部动作：只有用户明确说「发布 / 上线 / 生成分享链接」时才走发布流程；默认只交付本地 HTML。
 
 ## 4. 触发语义
@@ -100,6 +132,7 @@ node <技能目录>/scripts/validate-dashboard.mjs --work <work>
 |---|---|---|
 | 两边对齐 / 用例联动 / 更新用例 | 1 → 2 → 3 → 5 | 不打开浏览器、不回写 TAPD |
 | 执行用例 | 1 → 2 → 3 → 4 → 5 | 人工闸门仍需人接管，不自动提交 |
+| 打开实时报告 / 看板 | 仅 5 + 6（起站点并打开浏览器） | 不改数据、不重跑用例 |
 | 发布汇总 | 仅发布步骤 5 产物 | 不改数据、不重跑用例 |
 
 ## 5. 结果
@@ -113,4 +146,5 @@ node <技能目录>/scripts/validate-dashboard.mjs --work <work>
 | caseId 规范与 `_mapping.csv` | [references/caseid-mapping.md](references/caseid-mapping.md) |
 | 人工闸门、执行状态与回流 | [references/execution-gate.md](references/execution-gate.md) |
 | 看板数据契约与拆分策略 | [references/dashboard-data-spec.md](references/dashboard-data-spec.md) |
+| 实时报告站点与执行看板 | [references/live-report.md](references/live-report.md) |
 | 结果契约 | [references/result-contract.md](references/result-contract.md) |

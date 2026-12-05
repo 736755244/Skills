@@ -43,6 +43,25 @@
 }
 ```
 
+### 实时服务附加字段（`serve-report.mjs` 推送时才有）
+
+静态 HTML 里没有这两个字段；实时服务在内存里合并后随 SSE 推送。当前看板只渲染 TAPD 侧，
+这两个字段**暂未消费**，留给后续可能的本地视图：
+
+```js
+{
+  localRuns: [{
+    testId, caseId,            // caseId 为 null = 本地用例未映射到 TAPD
+    status,                    // pass / no_pass / blocked / not_run / running
+    specFile, testTitle, startedAt, endedAt, durationMs, evidence
+  }],
+  localStats: { total, executed, passed, failed, running, notRun, unmapped }
+}
+```
+
+`localStats.total` 取自 `linkage-data.json.localCases.length`（本地用例总数）。
+本地执行流水**不计入 TAPD 覆盖**——两者口径不可混。
+
 ### Case 字段
 
 | 字段 | 说明 |

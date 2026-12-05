@@ -55,6 +55,17 @@ TC-<TAPD 用例 ID 后 7 位>
 - **阈值只分级，不确认**：`score >= 0.16` 标 `candidate`，其余标 `weak` 并保留 AI 建议的本地用例与分数，供人裁决；禁止自动升级为 `confirmed`。
 - 看板必须显示候选的 `file / title / score / level`，否则人工确认时看不到建议。
 
+### 辅助工具（只出建议，不做确认）
+
+```bash
+node scripts/propose-confirmations.mjs --work <work>   # 产出 confirmations.proposed.json
+node scripts/confirm-mapping.mjs --work <work> --by "<确认人>"   # 把人工裁决写回 _mapping.csv
+```
+
+`propose-confirmations.mjs` 把 TAPD 用例名按功能词切成「功能短语」，到该功能域的本地 spec 池里找命中同一短语的用例，
+按命中长度排序产出建议。它**不改任何文件**；写回必须经 `confirm-mapping.mjs`，
+且只改裁决文件里列出的行，其余人工确认原样保留。
+
 ## 5. 功能域种子（`seed.json`）
 
 ```json
