@@ -30,7 +30,7 @@ description: "消费已拆分的 HTML 原型，将用户选择的页面转换为
 - 输出仅位于 `src/views/prototype/{name}/`、必要组件；路由追加到 `src/router/modules/remaining.ts` 末尾；不创建 `src/api`。
 - 多 Tab 页面在 `html-split` 阶段可拆为独立物理 HTML 单元，但在本 Skill 中必须按 manifest 的 `tabGroups` 合并为一个 Vue 入口页面：入口以本地 `activeTab = ref(源默认值)`、`<el-tabs v-model="activeTab">` 与 `<el-tab-pane>` 保留页内切换，同组只注册一条路由。Tab 状态不得出现在 path/hash/query，切换不得调用 `router.push`/`router.replace` 或新增任何导航/history/TagsView 记录。不得为同组 Tab 分别创建 `src/views/prototype/{tab}/index.vue`、独立 `mock.ts` 或路由，也不得将 Tab 切换改写为页面跳转；复杂 Tab 内容可拆至入口目录 `components/`。父入口负责 Tab 顺序、默认项和必要共享状态。可参考 `undertake/index.vue`、`order/refund-approval/index.vue` 的入口编排与子组件职责拆分，但 `v-if` 条件挂载、异步加载等仅在不改变源输入的初始化时机和状态保留语义时使用。
 - 源页面存在专用 Modal、Drawer、Picker、Confirm、预览或表单时，必须生成对应页面专属组件，保留标题、尺寸、字段、校验、按钮文本、危险态、关闭行为和本地 Mock 状态变更；通用 Dialog 只能作为无损外壳，不得以“说明”textarea 或通用成功提示代替源流程。
-- 原输入包含图标的搜索/重置、导入/导出、添加/上传、编辑/删除、工具栏或页面级动作，必须使用项目 `Icon` 等价还原；搜索区使用项目全局 `SearchForm`（折叠、「更多筛选 / 收起」与搜索/重置按钮由组件内置），列表骨架按 checklist S-009 ~ S-011 与 [standards.md](../transfer-to-vue3/standards.md) 的全局版式层落位，页内**不**再自调 `.el-form--inline .el-form-item` 的 bottom margin 或多行 gap。
+- 原输入图标按项目页面级按钮规范处理：新增/新建与导入/导出按钮保留对应图标，页面级搜索/重置及其他整体操作按钮不加功能图标（详见 [page-checklist.md](../transfer-to-vue3/page-checklist.md) U-004）；表格行内 link 和弹窗/抽屉按钮按 U-005 处理。编辑器画布等图标控件按源页面还原。搜索区使用项目全局 `SearchForm`（折叠、「更多筛选 / 收起」与搜索/重置按钮由组件内置），列表骨架按 checklist S-009 ~ S-011 与 [standards.md](../transfer-to-vue3/standards.md) 的全局版式层落位，页内**不**再自调 `.el-form--inline .el-form-item` 的 bottom margin 或多行 gap。
 - 原输入没有的业务动作、API、权限码、`checkPermi` 和真实写请求保持不存在。
 
 ## 弹窗尺寸与位置口径
