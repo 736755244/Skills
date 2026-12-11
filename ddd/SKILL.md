@@ -1,5 +1,5 @@
 ---
-name: frontend-architecture
+name: ddd
 version: 1.0.0
 description: "Vue3 + TypeScript 前端架构技能。用于规划业务模块边界、页面与组件职责、状态编排、接口适配、Mock 回退、路由权限及测试策略。"
 triggers:
