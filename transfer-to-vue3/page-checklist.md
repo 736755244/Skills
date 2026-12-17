@@ -26,8 +26,8 @@ tags:
 | **F-** 表单校验 | F-001 ~ F-008 | **U-** 用户授权例外（2026-09-15） | U-001 ~ U-008 |
 | **V-** 数值字段 | V-001 ~ V-007 | **E-** 导出 / 接口化 / 详情页 / API 类型 | E-001 ~ E-009 |
 | **P-** 提示文案与提示条 | P-001 ~ P-005 | **D-** 字典列/字典刷新链 | D-001 ~ D-003 |
-| **L-** 加载态与列表按钮状态（2026-11-27） | L-001 ~ L-009 | | |
-| | | **总** | 98 条 |
+| **L-** 加载态与列表按钮状态（2026-11-27） | L-001 ~ L-009 | **G-** 二级页面版式与返回（2026-12-16） | G-001 ~ G-008 |
+| | | **总** | 106 条 |
 
 **通用检测前提**：所有 grep 在 `<本次目录>`（即 `src/views/<module>/<page>/`）下，排除 `node_modules`。
 
@@ -784,9 +784,63 @@ if (!selectedUserIds.value.length) {
 
 ---
 
+## G — 二级页面版式与返回（2026-12-16，8 条）
+
+> 适用于详情 / 编辑 / 配置类页面（`detail/:params` 或独立表单路由）。规范正文见 [standards.md](./standards.md) 「二级页面统一版式」。
+
+### G-001 整页单张白卡
+
+**规则**：页面只挂一个 `ContentWrap`；卡内不得再嵌 `ContentWrap`，不得出现第二层「头卡 + 身卡」（`product-manage/library/form` 的 `head-wrap + body-wrap` 是旧形态）。原型 `.sheet` 之外的分块全部降为卡内节。
+**自动检测**：`grep -c "<ContentWrap" <本次目录>/**/*.vue` 页壳应为 1（弹窗 / 抽屉组件内部不计）。
+**Chrome 验证**：页面 DOM 中 `.v-content-wrap` 仅 1 个。
+
+### G-002 页头块三段式
+
+**规则**：卡内第一块为页头：32×32 图标返回按钮（`title`/`aria-label`=「返回{父级页名}」）｜标题区（h1 + 状态标签 + 副标题）｜操作区（右对齐，主按钮实心、退出类线条）。页头跨页一致时挂共享组件 `DetailPageHeader`，页内不复制页头样式。
+**自动检测**：`grep -rn "返回列表\|:icon=\"ArrowLeft\"" <本次目录>/` 应为 0（文字返回按钮与裸 `Icon` 两种旧形态收敛为一种）。
+**Chrome 验证**：页头三列排布、返回按钮有无障碍名称、操作区按钮 type 口径。
+
+### G-003 返回行为 closeCurrent → backUrl
+
+**规则**：返回走 E-002 协议（唯一解码源 → `closeCurrent()` → `router.push(backUrl || 默认路径)`）；页头返回、底部取消离开、保存成功回列表共用同一个 `back()` 函数，不在多处各写一遍跳转。
+**自动检测**：`grep -rn "router.back()\|history.go(-1)" <本次目录>/` 应为 0；`grep -rn "closeCurrent" <本次目录>/` 与返回出口数一致。
+**Chrome 验证**：从带筛选的列表进详情 → 点返回 → 标签关闭且回到原完整地址。
+
+### G-004 可编辑页返回两层保护
+
+**规则**：表单 / 配置页返回与切页前——请求中：`message.warning('操作处理中，请稍后再返回')` 不跳转；`dirty`：先弹「放弃未保存的修改？」（确认按钮「放弃修改」），确认才离开。「取消」按钮按源语义重置草稿留在本页，不等于返回。`beforeunload` 不还原。
+**自动检测**：`grep -rn "beforeunload" <本次目录>/` 应为 0；人工核对返回函数里有 busy 判断与 dirty 确认分支。
+**Chrome 验证**：改一个字段点返回 → 出现放弃确认；取消留在本页且草稿未重置；确认 → 草稿重置并离开。
+
+### G-005 滚动 wrapper 不还原
+
+**规则**：原型的 `.table-wrap`（`overflow-x:auto` 滚动 div）与 `.body` 外层滚动容器不进产物；表格直接用 `el-table`（横向滚动 / 固定列交给 `fixed`）。
+**自动检测**：`grep -rn "table-wrap\|overflow-x: auto" <本次目录>/*.vue` 应为 0。
+**Chrome 验证**：窄窗口下表格外无第二层横向滚动条，`fixed="right"` 列可吸边。
+
+### G-006 error-summary 不还原
+
+**规则**：汇总错误块（`.error-summary` + 锚点按钮列表）不还原；校验走 rules 内联红字（F-001），提交失败 `await validate()` 后 `scrollToField` 首个错误字段。
+**自动检测**：`grep -rn "error-summary\|role=\"alert\"" <本次目录>/` 应为 0（`el-form` 内部渲染除外）。
+**Chrome 验证**：清空必填提交 → 字段下红字 + 视口滚动到该字段，无顶部汇总块。
+
+### G-007 一屏：头固定 + 内容区滚动
+
+**规则**：根节点 `height: var(--app-page-height)`，页头 `flex-shrink: 0`，内容区 `flex: 1; min-height: 0; overflow-y: auto`；**不写 `position: sticky`**、不自算 `100vh - 92px` 一类高度（原型 `.sheet` 的 calc 不搬）。
+**自动检测**：`grep -rn "sticky\|100dvh\|100vh" <本次目录>/*.vue` 除注释外应为 0。
+**Chrome 验证**：内容超一屏时只有内容区滚动、页头不动；不足一屏时卡片仍贴到视口底。
+
+### G-008 分节与内嵌列表
+
+**规则**：卡内分节 `.detail-section` + `<h2>` 节标题，节间距 24px；节标题条的灰底等视觉沿用源，不升格为卡。内嵌列表（筛选 + 表格 + 分页）留在节内，不再开 `ContentWrap`，也不套 `.list-page` 双层卡；详情内 Tab 不写 URL（对照 standards 三-58）。
+**自动检测**：`grep -rn "router.push\|location.hash" <本次目录>/*.vue` 在 Tab 切换处应为 0；`grep -rn "detail-section" <本次目录>/*.vue` 与节数一致。
+**Chrome 验证**：切 Tab URL 不变；分节标题、节间距与原型对照。
+
+---
+
 ## 附：转换完成后的执行顺序建议
 
-1. **B / T / F / V / P / D / S 类**全部跑 `grep` 自动检测（每条 30 秒内）。
+1. **B / T / F / V / P / D / S / G 类**全部跑 `grep` 自动检测（每条 30 秒内）。
 2. **R / U / E 类**部分需人工核对（自动检测覆盖的是"绝对不能写"，人工核对的是"应该写但 grep 抓不到"）。
 3. **Chrome 验证**：启动 dev server → Chrome DevTools MCP 逐项打钩（50+ 项）。
 4. **结果文档**：按本清单 ID 引用偏差，每条偏差可定位到具体 checklist 条目。

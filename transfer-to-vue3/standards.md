@@ -269,6 +269,50 @@ type TipAlertType = AlertProps['type'] // primary | success | info | warning | e
 - **提示条内部的标题不要自己画 `<div class="xxx-title">`**：标题走 `#title` 插槽（`<template #title>…</template>`），正文走默认插槽。自己画的标题 div 拿不到官方档位（有正文时 16px 加粗、只有标题时 14px），而且要拆掉原来那层 `<div>` 包裹——默认插槽渲染在 `<p class="el-alert__description">` 里，往里塞 `<div>` 是非法嵌套，浏览器会把 `<p>` 提前闭合。
 
 
+### 二级页面统一版式（详情 / 编辑 / 配置页，2026-12-16 起）
+
+基线来源：二级页样式原型（商品编辑 / 任务详情 / 单营期结营配置 / 接量人员配置 / 交付订单详情 / 交付课详情 六页）。目标仓库既有约 20 个详情/编辑页形态不一（双层白卡、卡内再嵌 `ContentWrap`、返回按钮两种形态），新增与改造一律按本节；逐条验收见 checklist G-001 ~ G-008。
+
+**一页一张白卡**
+
+- 整页只有**一个** `ContentWrap`，对应原型 `.sheet`；原型的 `.body` 变成卡内内容滚动区。原型每张表外那层 `.table-wrap`（`overflow-x:auto` 的纯滚动 div）**不还原**——`el-table` 自带横向滚动与 `fixed` 列，再包一层就是第二份滚动条 + 固定列失效的源头。
+- **卡内禁止再嵌 `ContentWrap`**（`user/taskpush/detail` 的「基础信息 / 推送范围 / 预览」三块套中卡是旧形态）。原型的 section 卡（`.delivery-section` / `.task-basic` / `.lesson-panel` 等）一律降为卡内分节：`<div class="detail-section">` + `<h2>` 节标题，节与节之间 24px；节标题的灰底条一类的源样式按原样保留在节内，不再升格成卡片。
+- 「主内容 + 右侧预览列」（原型 `.task-top` 的 `1fr 252px` 双列）保留为卡内两列布局，两列各自的分节仍是节标题，不是卡。
+
+**页头块（对应原型 sticky `.page-header`）**
+
+- 卡内第一块，三列 grid：`32px | minmax(0,1fr) | auto`，gap 12px——
+  - 返回按钮：32×32 图标按钮（`ep:arrow-left`），`title` / `aria-label` 写「返回{父级页名}」；不再出现「返回列表」文字按钮和裸 `Icon` 两种旧形态混用。
+  - 标题区：`h1`（18px/600）+ 状态标签（`el-tag`）+ 副标题（12px 灰，放 ID/名称一类识别信息）。
+  - 操作区：右对齐 `gap: 8px`；主按钮口径与一级页操作行一致——保存/确认类排首且 `type="primary"` 实心，返回/取消/复制等退出与辅助按钮走默认线条；「实付金额」一类头部汇总（原型 `.header-summary`）放操作区尾部，右对齐，不是按钮。
+- 原型 `position: sticky` **不还原**：仓库一屏口径是根节点 `height: var(--app-page-height)` + 页头 `flex-shrink: 0` + 内容区 `flex: 1; min-height: 0; overflow-y: auto`，头天然固定、只滚内容，不需要 sticky 和它的 z-index。
+- **页头分隔线与内容区之间 22px**（原型 `.body { padding-top: 22px }`）由页面内容容器给 `padding-top`；页头组件自身只含 16px 下内边距 + 分隔线，不管自己的外边距——改造时最容易漏的就是这一段，漏了标题下内容直接贴分隔线。
+- 页头块六个页面长得一样 → **抽共享组件**（`DetailPageHeader`，props：`title` / `subtitle` / `back-label`，slots：`status` / `actions`，emit：`back`），页内不复制页头 CSS——同控件跨页复制样式是 standards 三-60 行的既有禁令。
+
+**返回操作**
+
+- 跳转协议沿用 E-001 / E-002：唯一 `routeParams` 解码源 → `closeCurrent()` → `router.push(backUrl || 默认列表路径)`；**禁 `router.back()`**。
+- 可编辑页（表单 / 配置类）返回前两层保护，对齐原型 `back` action 的形状：
+  1. 请求 / 文件读取进行中：不跳转，`message.warning('操作处理中，请稍后再返回')`。
+  2. 有未保存修改（`dirty`）：先弹「放弃未保存的修改？离开后，本页尚未保存的修改将被清除。」确认框（全局 Dialog / `ElMessageBox`，确认按钮文案「放弃修改」），确认 → 重置草稿并返回，取消 → 留在本页。
+- 编辑页的「取消」**不是返回的别名**：原型 `cancel-product` 是「重置草稿、留在本页」；源同时有「取消 + 保存」时保持这个分工，离开由页头返回按钮负责。
+- 原型 `beforeunload` 拦截不还原（TagsView 关签 + 上面的放弃确认已覆盖）。
+
+**表单与校验**
+
+- 原型 `.form-row`（112px 右对齐标签 + 内容 `max-width:520px`、wide 行 800px）映射 `el-form label-width="112px"`；单列表单控件不拉满整行卡宽，宽度上限照源。
+- `.error-summary` 汇总错误块**不还原**：必填 / 长度校验走 rules 内联红字（F-001），提交失败 `await validate()` 中断并滚动到首个错误字段（`scrollToField`）。
+- 保存按钮**不判断 dirty**（2026-12-16 拍板，简化逻辑，原型 `updateSaveButton` 的 `!dirty` 禁用不照搬）：常可点，仅请求进行中禁用；dirty 判断落在「取消」按钮上——`:disabled="!dirty"`，无修改时取消禁用。请求进行中用内容区 `v-loading`，按钮不再叠 `:loading`（口径同 L-006）。
+
+**Tab 与内嵌列表**
+
+- 原型交付课的 hash tab（`delivery-course/products` 写 `location.hash`）**不照搬**：Tab 切换不读写 URL（本节以上既有规则），只留 `el-tabs` 状态。
+- 详情页内嵌列表（任务详情「任务人员」）留在卡内分节里：筛选行 → `el-table` → `Pagination` 顺序照源，不再开卡、不加滚动 wrapper；表格高度按源内容自然撑开，整页滚动交给内容区。
+- **只读查看态不渲染禁用表单**：详情/查看场景下的配置类区块（如推送范围规则）按原型渲染为描述块（标签列 + 值、`dl` 两列 grid、长值换行），编辑态才用表单控件；共用组件内以 `readonly` 分支区分，名称回显优先用后端回传的 `*Names` 字段、缺失再回退本地选项映射。**边界**：原型里本来就是「禁用控件」的（如 `.range-fine` 的启用 checkbox）照源保留 disabled 控件形态，不转成「已启用/未启用」文字，也不在组件外另造一份文字行。
+- **列表选中提示条（全选本页 / 已选计数）统一中性灰底**：对齐原型 `.selection-bar`——`padding:8px 12px; gap:16px; background:#f7f9fc; border:1px solid #edf0f5; radius:4px; color:#697486`，**不用 `primary-light-9` 蓝底蓝边**；条内计数文字 14px 同灰色，不自造 13px 一档。
+- **概览统计指标用「标签+数字同行」而非 `el-statistic` 上下结构**：对齐原型 `.task-count`——`flex; gap:10px; align-items:baseline`，标签 12px 次要色、数字 16px/500 `tabular-nums`，三项 `grid repeat(3, minmax(0,1fr))` gap 24px；`el-statistic` 的标题在上数值在下，与原型形态不符，不要为省标签结构硬套。
+- **查看态排版对齐原型时字号必须显式写**：描述块 dt/dd、规则标题、说明文字各自 14/14/12px 直接落在选择器上，靠继承会被外层（分节标题、表单、全局 14）带偏出 16px 这类跳档；配色一律用 `--el-*` token，不搬原型 hex。
+
 ---
 
 ## 四、API 与权限最小契约
