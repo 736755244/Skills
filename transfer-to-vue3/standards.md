@@ -144,6 +144,72 @@ const batchAction = async () => {
 
 未选中时**必须给提示**，不能静默 `return`；提示用 `message.warning`（见 checklist P-001），且按钮不能被 `:disabled="!selectedXxx.length"` 拦住，否则提示不可达。跨组件 props 与本地 `loading` 撞名时入站改 `listLoading`，本地保持 `loading`。
 
+### 初始化并行：下拉与列表（2026-12-18 起）
+
+列表列展示依赖下拉选项（如人员、账号、渠道、阶段）时，**下拉请求与列表请求必须并行**，用 `Promise.allSettled` 收口，**禁止**写成串行「先 `await` 下拉再拉列表」；同时用 `initLoading` 控制首屏表格数据与分页总数的展示，避免列表先返回时在半透明遮罩下透出未翻译的编码/空白再跳成中文（闪烁）。
+
+| 规则 | 说明 |
+|---|---|
+| 仅按需门控 | 列表/详情展示确实用下拉选项翻译时才加 `initLoading`；不依赖下拉的表格保持既有并行加载，不为凑形式延迟渲染 |
+| 并行发起 | `initLoading` 初始为 `true`，`onMounted` 中 `await Promise.allSettled([loadXxx(), loadList()])`，`finally` 里置 `initLoading = false` |
+| 遮罩合并 | `v-loading="loading || initLoading"`；`loading` 仍负责查询/分页/刷新，`initLoading` 只覆盖首屏初始化 |
+| 数据门控 | 初始化完成前不向表格传数据：`:data="initLoading ? [] : rows"`，分页同步 `:total="initLoading ? 0 : total"` |
+| 详情页门控 | 整块内容同理：内容区 `v-if="order && !initLoading"`，空态 `v-else-if="!loading && !initLoading"` |
+| 具名方法 | 数组中每一项都是具名函数调用；**禁止内联** `.then(res => { xxx.value = res })` 或 `.catch(...)` 匿名块 |
+| 下拉方法独立 | `const loadXxx = async () => { xxx.value = await XxxApi.getXxx() }`，内部失败不影响列表展示 |
+| 不串行等待 | 请求仍并行发起（不进串行）；只是渲染等两者都返回后一次性展示，不要为消闪改成「先 await 下拉再拉列表」 |
+| 展示字段 | 列表/详情展示名优先用后端回传的 `*Name` 字段（如 `saleStageName`），缺失时才用下拉选项本地映射兜底 |
+| 覆盖范围 | 列表页、Tab 组件、详情页、详情弹窗同规则；弹窗内详情在 `v-loading` 容器内等下拉就绪后再渲染内容，不透出未翻译数据 |
+
+```vue
+<el-table v-loading="loading || initLoading" :data="initLoading ? [] : tableData" height="100%">…</el-table>
+<Pagination :total="initLoading ? 0 : total" @pagination="loadList" />
+```
+
+```ts
+const loading = ref(false)
+const initLoading = ref(true)
+
+const loadUserList = async () => {
+  userList.value = await UserApi.getSimpleUserList()
+}
+
+/** 初始化 **/
+onMounted(async () => {
+  try {
+    await Promise.allSettled([loadUserList(), loadList()])
+  } finally {
+    initLoading.value = false
+  }
+})
+```
+
+反例：
+
+```ts
+// 串行：下拉慢时整页白等（总耗时 = 下拉 + 列表），且切页时在途请求会带上新页面的 menucode
+onMounted(async () => {
+  loading.value = true
+  try {
+    userList.value = await UserApi.getSimpleUserList()
+  } finally {
+    await getList()
+  }
+})
+```
+
+```ts
+// 仅靠半透明 v-loading 遮罩：loadList 的 finally 先清掉 loading，表格行先渲染，
+// 下拉随后返回时单元格文字从编码变成中文，遮罩下仍能看到闪烁
+onMounted(async () => {
+  loading.value = true
+  await Promise.allSettled([loadUserList(), loadList()])
+  loading.value = false
+})
+```
+
+理由：串行会让下拉接口慢时拖慢整页呈现，切到其他页面时上一个页面的在途请求还会带上新页面的 menucode；并行总耗时取两者最大值，且 `Promise.allSettled` 不因单个失败中断。`initLoading` 让「遮挡」和「渲染」解耦：下拉就绪前表格不挂数据、分页不挂总数，遮罩下不会透出任何过渡内容，下拉与列表均结束后一次性展示最终态。
+
 ### 弹层统一：全局 Drawer（2026-11-23 起）
 
 原生的 `<el-drawer>` 一律收敛到项目全局 `Drawer` 组件，与上面的全局 `Dialog` 同构。此条是工程基线，不属于某次转换的临时适配。
